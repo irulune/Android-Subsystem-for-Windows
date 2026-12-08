@@ -1,22 +1,44 @@
 # WinDroid Project Status
 
-Last verified remote baseline before Account 3 work: `07d944d7451f731a2329dc8abe4e2a272eb0bc74` (`main`, CI run `48007794929` passed).
+- **Repository**: `https://github.com/irulune/WinDroid` (`main`)
+- **Starting Checkpoint (Account 2)**: `07d944d7451f731a2329dc8abe4e2a272eb0bc74` (`main`, CI run `48007794929` — passed)
+- **Latest Verified CI Build (Account 3)**: `2e112857db976cbcb4ebe9131b3b332fb9b211bb` (CI run [`48029329270`](https://github.com/irulune/WinDroid/actions/runs/48029329270) — `conclusion=success`)
 
-## Module & Feature Matrix
+---
 
-| Area | Status | Details |
-| :--- | :--- | :--- |
-| PE / MSI Inspection (`PeInspector`) | Present & unit-tested | Parses PE/PE32+/MSI headers, `.NET` flag, NSIS/Inno/InstallShield markers. |
-| App Import & Library (`ExecutableImporter`, `JsonAppLibrary`, `ImportCoordinator`) | Implemented & unit-tested | Atomic JSON storage, corrupt backup, SAF streaming copy, SHA-256 duplicate detection. |
-| Compatibility Database (`KnownApps`, `CompatibilityAssessor`) | Implemented & unit-tested | Honest statuses (`CONFIRMED_WORKING`, `PARTIALLY_WORKING`, `EXPERIMENTAL`, `UNSUPPORTED`, `NOT_TESTED`); no apps marked confirmed without device testing. |
-| Runtime Abstraction & Lifecycle (`Runtime.kt`, `RuntimeLifecycle.kt`) | Core implemented & unit-tested; native binaries not bundled | `RuntimeDirectoryLayout`, `WineEnvironmentBuilder`, `ManagedWindowsRuntime` (`ProcessBuilder` + input forwarding + log capture). Real Wine/Box64/Mesa/X11 binaries still require on-device runtime package integration. |
-| Input Pipeline (`InputModels.kt`, `InputDispatcher`) | Core implemented & unit-tested; `:app` UI/bridge pending | Unified physical & virtual key/mouse/scroll/modifier state, locking, release-all, focus-loss reset, floating ball auto-hide arbitration. |
-| Adaptive RAM Manager (`AdaptiveRamManager`) | Core implemented & unit-tested; `:app` telemetry hook pending | Thermometer-style pressure monitor for 6 GB devices; `Battery Saver` / `Balanced` / `Performance`; trim callbacks; never allocates fake RAM. |
-| Performance & Backend Advisor (`PerformanceEngine`) | Core implemented & unit-tested; `:app` probes pending | MediaTek/Mali-safe backend selection, 30 FPS (general) / 60 FPS (creative) goals, thermal scaling, non-fabricated `FpsTracker`. |
-| Shortcut Validation (`ShortcutValidator`) | Core implemented & unit-tested; Android pin flow pending | Validates profile existence and binary presence before launch. |
-| Android UI, Floating Ball, Hardware Probes, Home Shortcuts (`:app`) | Pending (Milestone 2–4) | Currently placeholder `MainActivity` + native `VulkanProbe`. |
+## Verification Matrix
 
-## Honest Verification Legend
+| Subsystem | Source Location | Verification State | Notes |
+| :--- | :--- | :--- | :--- |
+| PE / MSI Inspection (`PeInspector`) | `core/.../executable/PeInspector.kt` | **Implemented & unit-tested** (`:core:test`) | 5 unit tests (`PeInspectorTest.kt`) |
+| App Import, Storage & Duplicate Check (`ExecutableImporter`, `ImportCoordinator`, `JsonAppLibrary`) | `core/.../importing/`, `core/.../library/` | **Implemented & unit-tested** (`:core:test`) | 6 unit tests across `ImporterAndLibraryTest.kt` (5) & `ImportCoordinatorAndShortcutTest.kt` (1) |
+| Compatibility Assessor & Database (`KnownApps`, `CompatibilityAssessor`) | `core/.../compat/` | **Implemented & unit-tested** (`:core:test`) | 4 unit tests (`CompatibilityTest.kt`); MediaTek/Mali-safe, no apps marked confirmed |
+| Runtime Lifecycle Abstraction (`RuntimeLifecycle.kt`, `ManagedWindowsRuntime`) | `core/.../runtime/RuntimeLifecycle.kt` | **Core implemented & unit-tested; native binaries absent** | 2 unit tests (`RuntimeLifecycleTest.kt`); launches & streams logs for mock/real scripts, cleanly returns `RuntimeUnavailable` when Wine/Box64 tarballs are absent |
+| Unified Input Dispatcher (`InputModels.kt`, `InputDispatcher`) | `core/.../input/InputModels.kt` | **Core implemented & unit-tested** (`:core:test`) | 4 unit tests (`InputDispatcherTest.kt`) |
+| Adaptive RAM Manager (`AdaptiveRamManager`) | `core/.../memory/AdaptiveRamManager.kt` | **Core implemented & unit-tested** (`:core:test`) | 5 unit tests (`AdaptiveRamManagerTest.kt`) |
+| Performance & Backend Advisor + `FpsTracker` | `core/.../performance/PerformanceEngine.kt` | **Core implemented & unit-tested** (`:core:test`) | 4 unit tests (`PerformanceEngineTest.kt`) |
+| Shortcut Validator (`ShortcutValidator`) | `core/.../shortcut/ShortcutValidator.kt` | **Core implemented & unit-tested** (`:core:test`) | Tested in `ImportCoordinatorAndShortcutTest.kt` |
+| Physical Input Bridge (`AndroidInputBridge`, `SessionWorkspaceScreen`) | `app/.../input/AndroidInputBridge.kt`, `app/.../ui/screens/SessionWorkspaceScreen.kt` | **Implemented; CI compiled & linted; unverified on device** | Handles USB/BT keyboards, mice, hover, wheel, double-click, drag, API 26+ pointer capture, Compose `onPreviewKeyEvent`; 0 Android UI/instrumented tests |
+| Floating Input Ball, Keyboard, Trackpad, Special Keys | `app/.../ui/input/`, `app/.../overlay/SystemOverlayBallController.kt` | **Implemented; CI compiled & linted; unverified on device** | In-workspace draggable translucent Compose ball + 5-tab panel + optional `SYSTEM_ALERT_WINDOW` system ball |
+| Hardware, GPU, Thermal & Vulkan JNI Probes | `app/.../hardware/`, `app/src/main/cpp/vulkan_probe.cpp` | **Implemented; CI compiled & linted; unverified on device** | Uses real Android APIs (`ActivityManager`, `PowerManager`, EGL10/GLES20, Vulkan JNI) |
+| Library, Details, Monitor & Settings Screens + Preferences | `app/.../ui/screens/`, `app/.../data/AppPreferencesRepository.kt` | **Implemented; CI compiled & linted; unverified on device** | Jetpack Compose Material 3 + DataStore persistence |
+| Home-Screen Pinned Shortcuts (`ShortcutHelper`, `MainActivity`) | `app/.../shortcut/ShortcutHelper.kt`, `app/.../MainActivity.kt` | **Implemented; CI compiled & linted; unverified on device** | `ShortcutManagerCompat` pin + launch + missing-profile error dialog |
+| Native Runtime Component Packages (`Wine`, `Box64`, `Box86`, `Mesa`, `DXVK`, `X11`) | `docs/RUNTIME_INTEGRATION.md` | **Missing / Not bundled** | Directory & environment architecture ready; binary archives and X11-to-Android surface bridge remain to be integrated |
 
-- **Tested via CI (`:core:test`)**: Pure JVM unit tests in `:core` executed in GitHub Actions.
-- **On-device runtime execution**: **Not yet verified** — Wine/Box64/X11 native component archives are not yet packaged into `app` or verified on physical MediaTek hardware.
+---
+
+## CI Breakdown (`./gradlew :core:test :app:lintDebug :app:assembleDebug`)
+
+- **`:core:test`**: **30 unit tests** passing on JVM in CI.
+- **`:app:lintDebug`**: Passing with `abortOnError = true` (including NDK/CMake native build for `vulkan_probe`).
+- **`:app:assembleDebug`**: Passing in CI; APK builds cleanly.
+- **`:app` unit / instrumented tests**: **0** tests currently in `app/src/test` or `app/src/androidTest`.
+- **On-device runtime / hardware runs**: **Not yet executed** — no physical Android APK install, Wine/Box64 launch, physical peripheral testing, or home-screen shortcut pinning test has been performed in this repository cycle.
+
+---
+
+## KnownApps Honesty Ledger
+
+- **Confirmed working (`CONFIRMED_WORKING`)**: **0** applications.
+- **Unsupported (`UNSUPPORTED`)**: `Visual Studio`, `OBS Studio` (recorded in `KnownApps`).
+- **Not tested (`NOT_TESTED`)**: All other **14** cataloged profiles (`Notepad++`, `7-Zip`, `SumatraPDF`, `PuTTY`, `Visual Studio Code`, `Android Studio`, `IntelliJ IDEA`, `PyCharm`, `Obsidian`, `GIMP`, `Paint.NET`, `Krita`, `VLC Media Player`, `Microsoft Office`).
