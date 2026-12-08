@@ -31,12 +31,16 @@ class RuntimeDirectoryLayout(val rootDir: File) {
     val mesaDir: File get() = File(rootDir, "mesa")
     val displayServerBin: File get() = File(rootDir, "display/bin/windroid-x11")
     val prefixesDir: File get() = File(rootDir, "prefixes")
+    val logsDir: File get() = File(rootDir, "logs")
+    val packagesDir: File get() = File(rootDir, "packages")
     val tmpDir: File get() = File(rootDir, "tmp")
 
     fun prefixFor(profileId: String): File = File(prefixesDir, profileId)
 
+    fun installLogFile(profileId: String): File = File(logsDir, "install-$profileId.log")
+
     fun ensureBaseDirectories() {
-        listOf(rootDir, wineDir, dxvkDir, mesaDir, prefixesDir, tmpDir).forEach { it.mkdirs() }
+        listOf(rootDir, wineDir, dxvkDir, mesaDir, prefixesDir, logsDir, packagesDir, tmpDir).forEach { it.mkdirs() }
     }
 
     fun inspectComponents(): List<ComponentStatus> = listOf(
@@ -90,8 +94,118 @@ object WineEnvironmentBuilder {
         hardware: HardwareProfile?,
         performance: PerformancePlan?,
         ramThermometer: ThermometerReading?,
+        workingDirectoryOverride: File? = null,
     ): RuntimeLaunchSpec {
-        val prefix = layout.prefixFor(profile.id).apply { mkdirs() }
+        val prefix = layout.prefixFor(profile.effectivePrefixId()).apply { mkdirs() }
+        val env = buildBaseEnvironment(prefix, layout, profile.executable.info.arch, hardware, performance, ramThermometer)
+        env.putAll(profile.launch.environment)
+
+        val cmd = buildList {
+            appendTranslatorAndWine(this, profile.executable.info.arch, layout, hardware)
+            add(executableFile.absolutePath)
+            val extraArgs = splitArguments(profile.launch.arguments)
+            if (extraArgs.isNotEmpty()) {
+                addAll(extraArgs)
+            }
+        }
+
+        val resolvedWorkDir = workingDirectoryOverride
+            ?: profile.launch.workingDirectory.trim().takeIf { it.isNotEmpty() }?.let { dir ->
+                File(File(prefix, "drive_c"), dir).takeIf { it.isDirectory }
+            }
+            ?: executableFile.parentFile
+            ?: prefix
+
+        return RuntimeLaunchSpec(
+            command = cmd,
+            workingDirectory = resolvedWorkDir,
+            environment = env,
+        )
+    }
+
+    /**
+     * Constructs an installer command inside [profile]'s Wine prefix.
+     * Supports `.msi` packages via Wine's `msiexec /i` and `.exe` installers directly through Wine.
+     */
+    fun buildInstaller(
+        profile: AppProfile,
+        installerFile: File,
+        layout: RuntimeDirectoryLayout,
+        hardware: HardwareProfile?,
+        performance: PerformancePlan?,
+        ramThermometer: ThermometerReading?,
+        installerArguments: String = "",
+        customInstallSubdir: String = "",
+        targetMsiInstallDir: File? = null,
+    ): RuntimeLaunchSpec {
+        val prefix = layout.prefixFor(profile.effectivePrefixId()).apply { mkdirs() }
+        val env = buildBaseEnvironment(prefix, layout, profile.executable.info.arch, hardware, performance, ramThermometer)
+        env.putAll(profile.launch.environment)
+
+        val isMsi = installerFile.extension.equals("msi", ignoreCase = true) ||
+            profile.executable.info.format == io.github.irulune.windroid.core.executable.FileFormat.MSI
+
+        val cmd = buildList {
+            appendTranslatorAndWine(this, profile.executable.info.arch, layout, hardware)
+            if (isMsi) {
+                add("msiexec")
+                add("/i")
+                add(installerFile.absolutePath)
+                if (targetMsiInstallDir != null && customInstallSubdir.isNotBlank()) {
+                    val winRelative = customInstallSubdir.trim().trim('/', '\\').replace('/', '\\')
+                    add("INSTALLDIR=C:\\$winRelative")
+                }
+            } else {
+                add(installerFile.absolutePath)
+            }
+            val parsedArgs = splitArguments(installerArguments.ifBlank { profile.launch.arguments })
+            if (parsedArgs.isNotEmpty()) {
+                addAll(parsedArgs)
+            }
+        }
+
+        return RuntimeLaunchSpec(
+            command = cmd,
+            workingDirectory = installerFile.parentFile ?: prefix,
+            environment = env,
+        )
+    }
+
+    fun splitArguments(raw: String): List<String> {
+        val trimmed = raw.trim()
+        if (trimmed.isEmpty()) return emptyList()
+        val tokens = mutableListOf<String>()
+        val current = StringBuilder()
+        var inQuotes = false
+        var quoteChar = '"'
+        for (ch in trimmed) {
+            when {
+                inQuotes && ch == quoteChar -> inQuotes = false
+                !inQuotes && (ch == '"' || ch == '\'') -> {
+                    inQuotes = true
+                    quoteChar = ch
+                }
+                !inQuotes && ch.isWhitespace() -> {
+                    if (current.isNotEmpty()) {
+                        tokens.add(current.toString())
+                        current.clear()
+                    }
+                }
+                else -> current.append(ch)
+            }
+        }
+        if (current.isNotEmpty()) tokens.add(current.toString())
+        return tokens
+    }
+
+    private fun buildBaseEnvironment(
+        prefix: File,
+        layout: RuntimeDirectoryLayout,
+        arch: CpuArch,
+        hardware: HardwareProfile?,
+        performance: PerformancePlan?,
+        ramThermometer: ThermometerReading?,
+    ): LinkedHashMap<String, String> {
         val env = LinkedHashMap<String, String>()
         env["HOME"] = prefix.absolutePath
         env["WINEPREFIX"] = prefix.absolutePath
@@ -100,7 +214,6 @@ object WineEnvironmentBuilder {
         env["DISPLAY"] = ":0"
 
         val cpuCount = (hardware?.cpuCores ?: 4).coerceAtLeast(1)
-        val arch = profile.executable.info.arch
         if (arch == CpuArch.X86_64 || arch == CpuArch.UNKNOWN || (arch == CpuArch.X86 && hardware?.has32BitSupport != true)) {
             env["BOX64_DYNAREC"] = "1"
             env["BOX64_DYNAREC_STRONGMEM"] = (performance?.box64StrongMem ?: 1).toString()
@@ -109,7 +222,6 @@ object WineEnvironmentBuilder {
             env["BOX64_NOBANNER"] = "1"
             env["BOX64_MAXCPU"] = cpuCount.toString()
             if (ramThermometer != null && ramThermometer.pressure.severityOrder >= 2) {
-                // Conserve translation cache footprint under memory pressure.
                 env["BOX64_DYNAREC_BIGBLOCK"] = "0"
             }
         }
@@ -137,33 +249,25 @@ object WineEnvironmentBuilder {
                 }
             }
         }
+        return env
+    }
 
-        // Apply user-specified environment overrides last.
-        env.putAll(profile.launch.environment)
-
+    private fun appendTranslatorAndWine(
+        cmd: MutableList<String>,
+        arch: CpuArch,
+        layout: RuntimeDirectoryLayout,
+        hardware: HardwareProfile?,
+    ) {
         val wineExec = when {
             layout.wine64Bin.isFile -> layout.wine64Bin.absolutePath
             else -> layout.wineBin.absolutePath
         }
-        val cmd = buildList {
-            if (arch == CpuArch.X86 && hardware?.has32BitSupport == true && layout.box86Bin.isFile) {
-                add(layout.box86Bin.absolutePath)
-            } else if (arch != CpuArch.ARM64 && layout.box64Bin.isFile) {
-                add(layout.box64Bin.absolutePath)
-            }
-            add(wineExec)
-            add(executableFile.absolutePath)
-            val extraArgs = profile.launch.arguments.trim()
-            if (extraArgs.isNotEmpty()) {
-                addAll(extraArgs.split(Regex("\\s+")))
-            }
+        if (arch == CpuArch.X86 && hardware?.has32BitSupport == true && layout.box86Bin.isFile) {
+            cmd.add(layout.box86Bin.absolutePath)
+        } else if (arch != CpuArch.ARM64 && layout.box64Bin.isFile) {
+            cmd.add(layout.box64Bin.absolutePath)
         }
-
-        return RuntimeLaunchSpec(
-            command = cmd,
-            workingDirectory = executableFile.parentFile ?: prefix,
-            environment = env,
-        )
+        cmd.add(wineExec)
     }
 }
 
@@ -251,9 +355,20 @@ class ManagedWindowsRuntime(
     private val mutableActiveSession = MutableStateFlow<ActiveSessionInfo?>(null)
     val activeSession: StateFlow<ActiveSessionInfo?> = mutableActiveSession.asStateFlow()
 
-    private var currentHandle: ManagedProcessHandle? = null
+    private val mutableSessions = MutableStateFlow<Map<String, ActiveSessionInfo>>(emptyMap())
+    val sessions: StateFlow<Map<String, ActiveSessionInfo>> = mutableSessions.asStateFlow()
+
+    private val handlesBySessionId = LinkedHashMap<String, ManagedProcessHandle>()
+    private var focusedSessionId: String? = null
 
     override suspend fun componentStatus(): List<ComponentStatus> = layout.inspectComponents()
+
+    suspend fun findMissingComponents(profile: AppProfile): List<ComponentId> {
+        val statuses = componentStatus()
+        return requiredComponentsFor(profile).filter { required ->
+            statuses.firstOrNull { it.component == required }?.state !is ComponentState.Ready
+        }
+    }
 
     override suspend fun launch(request: LaunchRequest): LaunchResult {
         if (!request.executableFile.isFile) {
@@ -265,10 +380,7 @@ class ManagedWindowsRuntime(
             )
         }
 
-        val statuses = componentStatus()
-        val missingRequired = requiredComponentsFor(request.profile).filter { required ->
-            statuses.firstOrNull { it.component == required }?.state !is ComponentState.Ready
-        }
+        val missingRequired = findMissingComponents(request.profile)
         if (missingRequired.isNotEmpty()) {
             val detail = "Missing or non-executable runtime components: " +
                 missingRequired.joinToString { it.displayName }
@@ -289,63 +401,123 @@ class ManagedWindowsRuntime(
         )
 
         val sessionId = "${request.profile.id}-${clock()}"
-        mutableActiveSession.value = ActiveSessionInfo(
+        val info = ActiveSessionInfo(
             sessionId = sessionId,
             profile = request.profile,
             launchSpec = spec,
             startedAtMillis = clock(),
         )
+        mutableSessions.value = mutableSessions.value + (sessionId to info)
+        mutableActiveSession.value = info
+        focusedSessionId = sessionId
 
         val handle = try {
             processStarter.start(spec) { line ->
-                val cur = mutableActiveSession.value
-                if (cur != null && cur.sessionId == sessionId) {
-                    mutableActiveSession.value = cur.copy(
-                        outputLines = (cur.outputLines + line).takeLast(200),
-                    )
+                val cur = mutableSessions.value[sessionId] ?: return@start
+                val updated = cur.copy(outputLines = (cur.outputLines + line).takeLast(200))
+                mutableSessions.value = mutableSessions.value + (sessionId to updated)
+                if (mutableActiveSession.value?.sessionId == sessionId) {
+                    mutableActiveSession.value = updated
                 }
             }
         } catch (t: Throwable) {
-            mutableActiveSession.value = null
+            mutableSessions.value = mutableSessions.value - sessionId
+            if (mutableActiveSession.value?.sessionId == sessionId) {
+                mutableActiveSession.value = null
+            }
             return LaunchResult.Failed(WinDroidError.RuntimeLaunchFailed(request.profile.name, t.toString()))
         }
 
-        currentHandle = handle
+        handlesBySessionId[sessionId] = handle
         val session = object : RuntimeSession {
             override val id: String = sessionId
 
             override suspend fun awaitExit(): Int {
                 val code = handle.awaitExit()
-                val cur = mutableActiveSession.value
-                if (cur != null && cur.sessionId == sessionId) {
-                    mutableActiveSession.value = cur.copy(exitCode = code)
+                handlesBySessionId.remove(sessionId)
+                val cur = mutableSessions.value[sessionId]
+                if (cur != null) {
+                    val updated = cur.copy(exitCode = code)
+                    mutableSessions.value = mutableSessions.value + (sessionId to updated)
+                    if (mutableActiveSession.value?.sessionId == sessionId) {
+                        mutableActiveSession.value = updated
+                    }
                 }
-                if (currentHandle === handle) currentHandle = null
                 return code
             }
 
             override fun stop() {
                 handle.destroy()
-                if (currentHandle === handle) currentHandle = null
+                handlesBySessionId.remove(sessionId)
+                if (focusedSessionId == sessionId) {
+                    focusedSessionId = handlesBySessionId.keys.lastOrNull()
+                }
             }
         }
         return LaunchResult.Started(session)
     }
 
-    override fun onDesktopInput(event: DesktopInputEvent) {
-        val handle = currentHandle ?: return
-        val wire = encodeEventLine(event) ?: return
-        if (handle.writeInputLine(wire)) {
-            val cur = mutableActiveSession.value ?: return
-            mutableActiveSession.value = cur.copy(forwardedEventsCount = cur.forwardedEventsCount + 1)
+    fun setFocusedSession(sessionId: String?) {
+        focusedSessionId = sessionId
+        val focusedInfo = sessionId?.let { mutableSessions.value[it] }
+        if (focusedInfo != null) {
+            mutableActiveSession.value = focusedInfo
         }
     }
 
-    fun clearEndedSession() {
-        if (currentHandle == null) mutableActiveSession.value = null
+    fun stopSession(sessionId: String) {
+        handlesBySessionId.remove(sessionId)?.destroy()
+        val cur = mutableSessions.value[sessionId]
+        if (cur != null && cur.exitCode == null) {
+            val updated = cur.copy(exitCode = -1)
+            mutableSessions.value = mutableSessions.value + (sessionId to updated)
+            if (mutableActiveSession.value?.sessionId == sessionId) {
+                mutableActiveSession.value = updated
+            }
+        }
+        if (focusedSessionId == sessionId) {
+            focusedSessionId = handlesBySessionId.keys.lastOrNull()
+        }
     }
 
-    private fun requiredComponentsFor(profile: AppProfile): List<ComponentId> {
+    fun stopAllSessions() {
+        val ids = handlesBySessionId.keys.toList()
+        ids.forEach { stopSession(it) }
+    }
+
+    fun activePid(sessionId: String? = focusedSessionId): Long? =
+        sessionId?.let { handlesBySessionId[it]?.pid }
+
+    override fun onDesktopInput(event: DesktopInputEvent) {
+        val targetId = focusedSessionId ?: handlesBySessionId.keys.lastOrNull() ?: return
+        val handle = handlesBySessionId[targetId] ?: return
+        val wire = encodeEventLine(event) ?: return
+        if (handle.writeInputLine(wire)) {
+            val cur = mutableSessions.value[targetId] ?: return
+            val updated = cur.copy(forwardedEventsCount = cur.forwardedEventsCount + 1)
+            mutableSessions.value = mutableSessions.value + (targetId to updated)
+            if (mutableActiveSession.value?.sessionId == targetId) {
+                mutableActiveSession.value = updated
+            }
+        }
+    }
+
+    fun clearEndedSession(sessionId: String? = null) {
+        if (sessionId == null) {
+            val remainingActive = mutableSessions.value.filterValues { it.exitCode == null }
+            mutableSessions.value = remainingActive
+            if (mutableActiveSession.value?.exitCode != null) {
+                mutableActiveSession.value = remainingActive.values.lastOrNull()
+            }
+        } else if (handlesBySessionId[sessionId] == null) {
+            mutableSessions.value = mutableSessions.value - sessionId
+            if (mutableActiveSession.value?.sessionId == sessionId) {
+                mutableActiveSession.value = mutableSessions.value.values.lastOrNull()
+            }
+        }
+    }
+
+    fun requiredComponentsFor(profile: AppProfile): List<ComponentId> {
         val arch = profile.executable.info.arch
         val hardware = hardwareProvider()
         val translator = when (arch) {

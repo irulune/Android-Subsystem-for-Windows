@@ -2,8 +2,11 @@ package io.github.irulune.windroid.core.shortcut
 
 import io.github.irulune.windroid.core.error.WinDroidError
 import io.github.irulune.windroid.core.importing.ExecutableImporter
+import io.github.irulune.windroid.core.installer.WinePrefixManager
 import io.github.irulune.windroid.core.library.AppLibrary
 import io.github.irulune.windroid.core.model.AppProfile
+import io.github.irulune.windroid.core.model.ImportKind
+import io.github.irulune.windroid.core.runtime.RuntimeDirectoryLayout
 
 sealed interface ShortcutResolution {
     data class Valid(val profile: AppProfile) : ShortcutResolution
@@ -16,6 +19,7 @@ object ShortcutValidator {
         profileId: String?,
         library: AppLibrary,
         importer: ExecutableImporter,
+        layout: RuntimeDirectoryLayout? = null,
     ): ShortcutResolution {
         val id = profileId?.trim().orEmpty()
         if (id.isEmpty()) {
@@ -27,12 +31,16 @@ object ShortcutValidator {
         val profile = library.apps.value.orEmpty().firstOrNull { it.id == id }
             ?: return ShortcutResolution.Invalid(
                 WinDroidError.ShortcutInvalid(
-                    "The application for this shortcut is no longer in your WinDroid library.",
+                    "The application for this shortcut is no longer in your ASW library.",
                     "profileId=$id",
                 ),
             )
 
-        val file = importer.fileFor(profile)
+        val file = if (profile.kind == ImportKind.INSTALLER && layout != null) {
+            WinePrefixManager(layout).resolveExecutableInPrefix(profile) ?: importer.fileFor(profile)
+        } else {
+            importer.fileFor(profile)
+        }
         if (!file.isFile) {
             return ShortcutResolution.Invalid(
                 WinDroidError.ShortcutInvalid(

@@ -75,6 +75,7 @@ class ImportCoordinator(
         kind: ImportKind,
         launch: LaunchSettings = LaunchSettings(),
         allowDuplicate: Boolean = false,
+        prefix: io.github.irulune.windroid.core.model.PrefixConfig = io.github.irulune.windroid.core.model.PrefixConfig(prefixId = staged.id),
         nowMillis: Long = System.currentTimeMillis(),
     ): ConfirmImportResult {
         library.load()
@@ -90,7 +91,7 @@ class ImportCoordinator(
             )
         }
         return runCatching {
-            val profile = importer.confirm(staged, name, category, kind, launch, nowMillis)
+            val profile = importer.confirm(staged, name, category, kind, launch, prefix, nowMillis)
             library.save(profile)
             ConfirmImportResult.Saved(profile)
         }.getOrElse { error ->

@@ -38,4 +38,26 @@ sealed class WinDroidError(val code: String, val message: String, val detail: St
         message,
         detail,
     )
+
+    class InstallerFailed(appName: String, exitCode: Int? = null, detail: String? = null) : WinDroidError(
+        "INSTALLER_FAILED",
+        if (exitCode != null) "$appName installer failed with exit code $exitCode." else "$appName installer failed.",
+        detail,
+    )
+
+    class InstallerCancelled(appName: String) : WinDroidError(
+        "INSTALLER_CANCELLED",
+        "Installation of $appName was cancelled. Your imported installer file was preserved.",
+    )
+
+    class InstallerTimeout(appName: String, timeoutSeconds: Long) : WinDroidError(
+        "INSTALLER_TIMEOUT",
+        "$appName installer timed out after ${timeoutSeconds}s.",
+    )
+
+    class PrefixError(message: String, detail: String? = null) : WinDroidError(
+        "PREFIX_ERROR",
+        message,
+        detail,
+    )
 }

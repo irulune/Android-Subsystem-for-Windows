@@ -117,12 +117,22 @@ class ExecutableImporter(
         category: AppCategory,
         kind: ImportKind,
         launch: LaunchSettings = LaunchSettings(),
+        prefix: io.github.irulune.windroid.core.model.PrefixConfig = io.github.irulune.windroid.core.model.PrefixConfig(prefixId = staged.id),
         nowMillis: Long = System.currentTimeMillis(),
     ): AppProfile = withContext(ioDispatcher) {
         apps.mkdirs()
         val destination = File(apps, staged.id)
         if (!File(staging, staged.id).renameTo(destination)) {
             throw IOException("Could not move the imported file into the library.")
+        }
+        val storedExeFile = File(destination, staged.fileName)
+        val extractedIconRel = if (kind == ImportKind.PROGRAM) {
+            io.github.irulune.windroid.core.executable.PeResourceExtractor.extractIcon(storedExeFile, destination, "app-icon")
+                .extractedFile
+                ?.relativeTo(libraryRoot)
+                ?.invariantSeparatorsPath
+        } else {
+            null
         }
         AppProfile(
             id = staged.id,
@@ -138,6 +148,13 @@ class ExecutableImporter(
             ),
             launch = launch,
             createdAtMillis = nowMillis,
+            installState = if (kind == ImportKind.PROGRAM) {
+                io.github.irulune.windroid.core.model.InstallationState.PORTABLE
+            } else {
+                io.github.irulune.windroid.core.model.InstallationState.NOT_INSTALLED
+            },
+            prefix = prefix,
+            extractedIconRelativePath = extractedIconRel,
         )
     }
 
