@@ -32,11 +32,21 @@ enum class PerformancePreset(val label: String) {
 }
 
 @Serializable
+enum class TargetFpsMode(val label: String, val fps: Int?) {
+    AUTO("Auto (30/60)", null),
+    GENERAL_30("30 FPS (General)", 30),
+    CREATIVE_60("60 FPS (Creative)", 60),
+    UNLIMITED("Uncapped", null),
+}
+
+@Serializable
 data class LaunchSettings(
     val arguments: String = "",
     val environment: Map<String, String> = emptyMap(),
     val graphicsBackend: GraphicsBackend = GraphicsBackend.AUTO,
     val performancePreset: PerformancePreset = PerformancePreset.BALANCED,
+    val targetFpsMode: TargetFpsMode = TargetFpsMode.AUTO,
+    val dynamicResolution: Boolean = true,
 )
 
 /** A file copied into WinDroid's private storage. [relativePath] is relative to the library root. */

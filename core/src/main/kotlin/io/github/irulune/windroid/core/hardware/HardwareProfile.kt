@@ -36,6 +36,17 @@ data class VulkanInfo(
         major > wantMajor || (major == wantMajor && minor >= wantMinor)
 }
 
+data class OpenGlEsInfo(
+    val vendor: String,
+    val renderer: String,
+    val versionString: String,
+    val majorVersion: Int,
+    val minorVersion: Int,
+) {
+    fun atLeast(wantMajor: Int, wantMinor: Int): Boolean =
+        majorVersion > wantMajor || (majorVersion == wantMajor && minorVersion >= wantMinor)
+}
+
 data class HardwareProfile(
     val deviceName: String,
     val androidRelease: String,
@@ -55,6 +66,7 @@ data class HardwareProfile(
     val gpuName: String?,
     val gpuFamily: GpuFamily,
     val vulkan: VulkanInfo?,
+    val openGlEs: OpenGlEsInfo? = null,
 ) {
     val isArm64: Boolean get() = "arm64-v8a" in abis
 }

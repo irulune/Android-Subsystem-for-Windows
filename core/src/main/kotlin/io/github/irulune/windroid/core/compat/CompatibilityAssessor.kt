@@ -15,6 +15,7 @@ data class CompatibilityReport(
     val level: CompatibilityLevel,
     val findings: List<Finding>,
     val requiredComponents: List<ComponentId>,
+    val status: CompatibilityStatus = CompatibilityStatus.NOT_TESTED,
 )
 
 /** Static expectations from the file and the device. This is a forecast, not a test result. */
@@ -49,6 +50,12 @@ object CompatibilityAssessor {
 
         if (hardware != null) {
             if (!hardware.isArm64) block("The planned runtime needs an ARM64 (arm64-v8a) device.")
+            if (hardware.isMediaTek) {
+                info(
+                    "MediaTek SoC detected (${hardware.gpuFamily.label}): Turnip/Adreno extensions " +
+                        "are not assumed; WineD3D or driver-supported Vulkan paths apply.",
+                )
+            }
             if (hardware.pageSizeBytes > 4096) {
                 warn(
                     "This device uses ${hardware.pageSizeBytes / 1024} KB memory pages. Windows " +
@@ -73,6 +80,9 @@ object CompatibilityAssessor {
                     "Vulkan ${vulkan.version}: DXVK 2.0 and later need 1.3, so only DXVK 1.10 could work.",
                 )
             }
+            hardware.openGlEs?.let { gles ->
+                info("OpenGL ES ${gles.majorVersion}.${gles.minorVersion} (${gles.renderer}) available for WineD3D fallback.")
+            }
         }
 
         val emulator = when (info.arch) {
@@ -89,6 +99,7 @@ object CompatibilityAssessor {
             },
             findings = findings,
             requiredComponents = listOfNotNull(ComponentId.WINE, emulator, ComponentId.DISPLAY_SERVER),
+            status = known?.status ?: CompatibilityStatus.NOT_TESTED,
         )
     }
 }

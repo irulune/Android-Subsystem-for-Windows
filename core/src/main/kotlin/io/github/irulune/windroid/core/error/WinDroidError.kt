@@ -16,8 +16,26 @@ sealed class WinDroidError(val code: String, val message: String, val detail: St
     class StorageFailure(message: String, detail: String? = null) :
         WinDroidError("STORAGE", message, detail)
 
-    class RuntimeUnavailable(appName: String) : WinDroidError(
+    class RuntimeUnavailable(appName: String, detail: String? = null) : WinDroidError(
         "RUNTIME_UNAVAILABLE",
-        "$appName can't be launched yet: the Windows runtime is not part of this version.",
+        "$appName can't be launched yet: the Windows runtime is not installed in this environment.",
+        detail,
+    )
+
+    class RuntimeLaunchFailed(appName: String, detail: String? = null) : WinDroidError(
+        "RUNTIME_LAUNCH_FAILED",
+        "$appName failed to start in the Windows runtime.",
+        detail,
+    )
+
+    class DuplicateExecutable(existingName: String, sha256Prefix: String) : WinDroidError(
+        "IMPORT_DUPLICATE",
+        "This executable matches \"$existingName\" already in your library ($sha256Prefix).",
+    )
+
+    class ShortcutInvalid(message: String, detail: String? = null) : WinDroidError(
+        "SHORTCUT_INVALID",
+        message,
+        detail,
     )
 }
