@@ -169,6 +169,7 @@ private fun AswRoot(
     val overlayController = remember(context) {
         SystemOverlayBallController(
             context = context,
+            dispatcher = container.inputDispatcher,
             onTapBall = { currentTab = RootTab.WORKSPACE },
             onPersistSettings = { updated ->
                 scope.launch { container.preferencesRepository.saveInputSettings(updated) }
