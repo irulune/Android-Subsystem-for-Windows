@@ -1,8 +1,9 @@
-# WinDroid Project Status
+# Android Subsystem for Windows (ASW) — Project Status
 
 - **Repository**: `https://github.com/irulune/WinDroid` (`main`)
-- **Starting Checkpoint (Account 2)**: `07d944d7451f731a2329dc8abe4e2a272eb0bc74` (`main`, CI run `48007794929` — passed)
-- **Latest Verified CI Build (Account 3)**: `2e112857db976cbcb4ebe9131b3b332fb9b211bb` (CI run [`48029329270`](https://github.com/irulune/WinDroid/actions/runs/48029329270) — `conclusion=success`)
+- **Prior Verified Checkpoint**: `b9e81f27ea7da499cc8e87e41234a256a2cb4a05` (CI run `48030179597` — passed)
+- **Latest Verified CI Build (Code + Tablet UI + Settings Fix + Monochrome Asset)**: `69d42cf2f7e439a97a06a6f2bb412508de0a0088` (CI run [`48061872028`](https://github.com/irulune/WinDroid/actions/runs/48061872028) — `conclusion=success`)
+- **Verified `:core:test` Report Inspection**: CI run [`48042940675`](https://github.com/irulune/WinDroid/actions/runs/48042940675) (`ace9639` — **43** `:core:test` unit tests passed, 0 failures, 0 skipped; **0** lint issues)
 
 ---
 
@@ -11,29 +12,32 @@
 | Subsystem | Source Location | Verification State | Notes |
 | :--- | :--- | :--- | :--- |
 | PE / MSI Inspection (`PeInspector`) | `core/.../executable/PeInspector.kt` | **Implemented & unit-tested** (`:core:test`) | 5 unit tests (`PeInspectorTest.kt`) |
+| PE `.rsrc` Icon Extraction (`PeResourceExtractor`) | `core/.../executable/PeResourceExtractor.kt` | **Implemented & unit-tested** (`:core:test`) | Tested in `InstallerAndDiscoveryTest.kt` |
 | App Import, Storage & Duplicate Check (`ExecutableImporter`, `ImportCoordinator`, `JsonAppLibrary`) | `core/.../importing/`, `core/.../library/` | **Implemented & unit-tested** (`:core:test`) | 6 unit tests across `ImporterAndLibraryTest.kt` (5) & `ImportCoordinatorAndShortcutTest.kt` (1) |
+| Windows Installer, Wine Prefix Manager & Prefix Discovery | `core/.../installer/` | **Implemented & unit-tested** (`:core:test`) | 5 unit tests (`InstallerAndDiscoveryTest.kt`); covers confirmation gating, `.exe`/`.msi`, live logs, cancel/non-zero exit, shared prefix uninstall safety |
+| macOS-Inspired Desktop Window Manager (`DesktopWindowManager`) | `core/.../window/DesktopWindowManager.kt` | **Implemented & unit-tested** (`:core:test`) | 6 unit tests (`WindowManagerAndBallTest.kt`); focus/Z-order, aspect-ratio vs free resize, minimize/restore, exit cleanup |
+| Reproducible Runtime Provisioning (`RuntimeProvisioner`) | `core/.../runtime/RuntimeProvisioner.kt` | **Implemented & unit-tested** (`:core:test`) | 2 unit tests (`RuntimeProvisionerTest.kt`); MediaTek/Mali plan + SHA-256 / Zip-Slip / ELF `EM_AARCH64` validation |
 | Compatibility Assessor & Database (`KnownApps`, `CompatibilityAssessor`) | `core/.../compat/` | **Implemented & unit-tested** (`:core:test`) | 4 unit tests (`CompatibilityTest.kt`); MediaTek/Mali-safe, no apps marked confirmed |
-| Runtime Lifecycle Abstraction (`RuntimeLifecycle.kt`, `ManagedWindowsRuntime`) | `core/.../runtime/RuntimeLifecycle.kt` | **Core implemented & unit-tested; native binaries absent** | 2 unit tests (`RuntimeLifecycleTest.kt`); launches & streams logs for mock/real scripts, cleanly returns `RuntimeUnavailable` when Wine/Box64 tarballs are absent |
+| Runtime Lifecycle Abstraction (`RuntimeLifecycle.kt`, `ManagedWindowsRuntime`) | `core/.../runtime/RuntimeLifecycle.kt` | **Core implemented & unit-tested; native binaries absent** | 2 unit tests (`RuntimeLifecycleTest.kt`); multi-session launch/focus/stop, cleanly returns `RuntimeUnavailable` when Wine/Box64 archives are absent |
 | Unified Input Dispatcher (`InputModels.kt`, `InputDispatcher`) | `core/.../input/InputModels.kt` | **Core implemented & unit-tested** (`:core:test`) | 4 unit tests (`InputDispatcherTest.kt`) |
 | Adaptive RAM Manager (`AdaptiveRamManager`) | `core/.../memory/AdaptiveRamManager.kt` | **Core implemented & unit-tested** (`:core:test`) | 5 unit tests (`AdaptiveRamManagerTest.kt`) |
 | Performance & Backend Advisor + `FpsTracker` | `core/.../performance/PerformanceEngine.kt` | **Core implemented & unit-tested** (`:core:test`) | 4 unit tests (`PerformanceEngineTest.kt`) |
-| Shortcut Validator (`ShortcutValidator`) | `core/.../shortcut/ShortcutValidator.kt` | **Core implemented & unit-tested** (`:core:test`) | Tested in `ImportCoordinatorAndShortcutTest.kt` |
-| Physical Input Bridge (`AndroidInputBridge`, `SessionWorkspaceScreen`) | `app/.../input/AndroidInputBridge.kt`, `app/.../ui/screens/SessionWorkspaceScreen.kt` | **Implemented; CI compiled & linted; unverified on device** | Handles USB/BT keyboards, mice, hover, wheel, double-click, drag, API 26+ pointer capture, Compose `onPreviewKeyEvent`; 0 Android UI/instrumented tests |
-| Floating Input Ball, Keyboard, Trackpad, Special Keys | `app/.../ui/input/`, `app/.../overlay/SystemOverlayBallController.kt` | **Implemented; CI compiled & linted; unverified on device** | In-workspace draggable translucent Compose ball + 5-tab panel + optional `SYSTEM_ALERT_WINDOW` system ball |
-| Hardware, GPU, Thermal & Vulkan JNI Probes | `app/.../hardware/`, `app/src/main/cpp/vulkan_probe.cpp` | **Implemented; CI compiled & linted; unverified on device** | Uses real Android APIs (`ActivityManager`, `PowerManager`, EGL10/GLES20, Vulkan JNI) |
-| Library, Details, Monitor & Settings Screens + Preferences | `app/.../ui/screens/`, `app/.../data/AppPreferencesRepository.kt` | **Implemented; CI compiled & linted; unverified on device** | Jetpack Compose Material 3 + DataStore persistence |
-| Home-Screen Pinned Shortcuts (`ShortcutHelper`, `MainActivity`) | `app/.../shortcut/ShortcutHelper.kt`, `app/.../MainActivity.kt` | **Implemented; CI compiled & linted; unverified on device** | `ShortcutManagerCompat` pin + launch + missing-profile error dialog |
-| Native Runtime Component Packages (`Wine`, `Box64`, `Box86`, `Mesa`, `DXVK`, `X11`) | `docs/RUNTIME_INTEGRATION.md` | **Missing / Not bundled** | Directory & environment architecture ready; binary archives and X11-to-Android surface bridge remain to be integrated |
+| Shortcut Validator (`ShortcutValidator`) | `core/.../shortcut/ShortcutValidator.kt` | **Core implemented & unit-tested** (`:core:test`) | Tested in `ImportCoordinatorAndShortcutTest.kt` & `InstallerAndDiscoveryTest.kt` |
+| Desktop Window Cards, Floating Input Ball & Minimized App Switcher | `app/.../ui/window/DesktopWindowCard.kt`, `app/.../ui/input/FloatingInputOverlay.kt`, `app/.../overlay/` | **Implemented; CI compiled & linted; unverified on device** | Traffic-light controls, drag/resize, dark/light themes, `ASW` counter badge, `Apps` tab restore/close |
+| Tablet Responsive UI & Settings Tab Fix | `app/.../MainActivity.kt`, `app/.../ui/screens/SettingsAndDiagnosticsScreen.kt` | **Implemented; CI compiled & linted; unverified on device** | `NavigationRail` (`>= 600 dp`), split-pane Library + Details (`>= 840 dp`), centered settings (`840 dp`), nested-scroll crash resolved (`scrollable = false`) |
+| Physical Input Bridge & Hardware/GPU/Thermal Probes | `app/.../input/`, `app/.../hardware/`, `app/src/main/cpp/vulkan_probe.cpp` | **Implemented; CI compiled & linted; unverified on device** | Real Android APIs + Vulkan JNI; 0 `:app` tests |
+| Project Branding, Monochrome Emblem & Website | `app/src/main/res/`, `docs/index.html`, `docs/styles.css`, `docs/app.js`, `docs/assets/asw-monochrome.jpg` | **Published to `main` (`69d42cf`)** | Interactive dark/light site + launcher icon rebrand |
+| Native Runtime Component Archives (`Wine`, `Box64`, `Mesa`, `X11`) | `docs/RUNTIME_INTEGRATION.md` | **Not bundled in APK** | Provisioning pipeline & `.zip` importer ready; verified ARM64 runtime archives are imported/provisioned by user or follow-up pipeline |
 
 ---
 
 ## CI Breakdown (`./gradlew :core:test :app:lintDebug :app:assembleDebug`)
 
-- **`:core:test`**: **30 unit tests** passing on JVM in CI.
-- **`:app:lintDebug`**: Passing with `abortOnError = true` (including NDK/CMake native build for `vulkan_probe`).
-- **`:app:assembleDebug`**: Passing in CI; APK builds cleanly.
+- **`:core:test`**: **43 unit tests** passing on JVM in CI (`0` failures, `0` skipped).
+- **`:app:lintDebug`**: Passing with `abortOnError = true` (`0` issues, including NDK/CMake native build for `vulkan_probe`).
+- **`:app:assembleDebug`**: Passing in CI; APK artifact builds cleanly (~14.97 MB).
 - **`:app` unit / instrumented tests**: **0** tests currently in `app/src/test` or `app/src/androidTest`.
-- **On-device runtime / hardware runs**: **Not yet executed** — no physical Android APK install, Wine/Box64 launch, physical peripheral testing, or home-screen shortcut pinning test has been performed in this repository cycle.
+- **On-device runtime / hardware runs**: **Not yet executed** — no physical Android APK install, Settings tab runtime verification, Tablet UI inspection, Wine/Box64 launch, or Windows installer execution has been performed on physical hardware in this repository cycle.
 
 ---
 
