@@ -42,7 +42,7 @@ class SystemOverlayBallController(
         }
     }
 
-    @SuppressLint("ClickableViewAccessibility")
+    @SuppressLint("ClickableViewAccessibility", "SetTextI18n")
     private fun show(settings: InputSettings) {
         val wm = windowManager ?: return
         val density = context.resources.displayMetrics.density

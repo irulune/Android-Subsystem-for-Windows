@@ -2,7 +2,6 @@ package io.github.irulune.windroid
 
 import android.content.Intent
 import android.os.Bundle
-import android.view.KeyEvent
 import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -34,7 +33,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import io.github.irulune.windroid.core.model.AppProfile
 import io.github.irulune.windroid.core.shortcut.ShortcutResolution
 import io.github.irulune.windroid.core.shortcut.ShortcutValidator
@@ -112,13 +110,6 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
     }
 
-    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (container.inputBridge.handleKeyEvent(event)) {
-            return true
-        }
-        return super.dispatchKeyEvent(event)
-    }
-
     override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean {
         val decor = window?.decorView
         val w = decor?.width ?: 1280
@@ -159,7 +150,7 @@ private fun WinDroidRoot(
     var launchNonce by remember { mutableIntStateOf(0) }
     var shortcutErrorMessage by remember { mutableStateOf<String?>(null) }
 
-    val context = LocalContext.current
+    val context = androidx.compose.ui.platform.LocalContext.current
     val overlayController = remember(context) {
         SystemOverlayBallController(
             context = context,

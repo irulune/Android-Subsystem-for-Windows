@@ -1,11 +1,13 @@
 package io.github.irulune.windroid.ui.screens
 
 import android.content.Context
+import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -26,6 +28,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -40,7 +43,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -78,6 +84,7 @@ fun SessionWorkspaceScreen(
     onExitWorkspace: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
+    val focusRequester = remember { FocusRequester() }
     val activeSession by container.runtime.activeSession.collectAsState()
     val hardwareSnap by container.hardwareMonitor.snapshot.collectAsState()
     val ramState by container.ramManager.state.collectAsState()
@@ -91,6 +98,10 @@ fun SessionWorkspaceScreen(
     var currentSessionHandle by remember { mutableStateOf<RuntimeSession?>(null) }
     var launchError by remember { mutableStateOf<WinDroidError?>(null) }
     var pointerViewRef by remember { mutableStateOf<View?>(null) }
+
+    LaunchedEffect(Unit) {
+        focusRequester.requestFocus()
+    }
 
     // Manage active input focus while inside the workspace.
     DisposableEffect(Unit) {
@@ -152,9 +163,12 @@ fun SessionWorkspaceScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF071014)),
+            .background(Color(0xFF071014))
+            .focusRequester(focusRequester)
+            .focusable()
+            .onPreviewKeyEvent { container.inputBridge.handleKeyEvent(it.nativeKeyEvent) },
     ) {
-        // Underlying native input surface capturing physical mouse drag & pointer capture.
+        // Underlying native input surface capturing physical mouse hover, drag, wheel & pointer capture.
         AndroidView(
             factory = { ctx ->
                 WorkspaceInputSurfaceView(ctx, container).also { pointerViewRef = it }
@@ -359,6 +373,16 @@ private class WorkspaceInputSurfaceView(
     }
 
     override fun performClick(): Boolean = super.performClick()
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        if (container.inputBridge.handleKeyEvent(event)) return true
+        return super.onKeyDown(keyCode, event)
+    }
+
+    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
+        if (container.inputBridge.handleKeyEvent(event)) return true
+        return super.onKeyUp(keyCode, event)
+    }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (container.inputBridge.handleMouseEvent(event, width, height)) return true

@@ -52,7 +52,7 @@ object PerformanceAdvisor {
 
         if (isSoftwareOnly) {
             return ResolvedGraphicsBackend.SOFTWARE_FALLBACK to
-                "Software GPU reported (${hardware?.gpuName ?: "unknown"}); avoiding hardware DXVK."
+                "Software GPU reported (${hardware.gpuName ?: "unknown"}); avoiding hardware DXVK."
         }
 
         val canUseDxvk2 = vulkan != null && vulkan.textureCompressionBc && vulkan.atLeast(1, 3)
@@ -73,9 +73,9 @@ object PerformanceAdvisor {
 
             GraphicsBackend.DXVK -> when {
                 canUseDxvk2 -> ResolvedGraphicsBackend.DXVK_2 to
-                    "Vulkan ${vulkan!!.version} with BC compression supports DXVK 2.x."
+                    "Vulkan ${vulkan.version} with BC compression supports DXVK 2.x."
                 canUseDxvk110 -> ResolvedGraphicsBackend.DXVK_1_10 to
-                    "Vulkan ${vulkan!!.version} with BC compression supports DXVK 1.10."
+                    "Vulkan ${vulkan.version} with BC compression supports DXVK 1.10."
                 else -> {
                     val reason = if (vulkan == null) {
                         "DXVK requested but no Vulkan device detected; falling back safely to WineD3D."
@@ -89,13 +89,13 @@ object PerformanceAdvisor {
 
             GraphicsBackend.AUTO -> when {
                 // On MediaTek/Mali without Turnip/BC compression, never force DXVK.
-                canUseDxvk2 && hardware?.isMediaTek == false -> ResolvedGraphicsBackend.DXVK_2 to
-                    "Auto-selected DXVK 2.x on Vulkan ${vulkan!!.version} with BC compression."
+                canUseDxvk2 && hardware.isMediaTek == false -> ResolvedGraphicsBackend.DXVK_2 to
+                    "Auto-selected DXVK 2.x on Vulkan ${vulkan.version} with BC compression."
                 canUseDxvk110 -> ResolvedGraphicsBackend.DXVK_1_10 to
-                    "Auto-selected DXVK 1.10 on Vulkan ${vulkan!!.version} with BC compression."
+                    "Auto-selected DXVK 1.10 on Vulkan ${vulkan.version} with BC compression."
                 gles != null && gles.atLeast(3, 0) -> ResolvedGraphicsBackend.WINED3D_GL to
                     "Auto-selected WineD3D over OpenGL ES ${gles.majorVersion}.${gles.minorVersion} " +
-                    "(${hardware?.gpuFamily?.label ?: "GPU"})."
+                    "(${hardware.gpuFamily.label})."
                 vulkan != null -> ResolvedGraphicsBackend.WINED3D_VULKAN to
                     "Auto-selected WineD3D over Vulkan ${vulkan.version}."
                 else -> ResolvedGraphicsBackend.WINED3D_GL to
@@ -149,7 +149,7 @@ object PerformanceAdvisor {
                     ThermalState.MODERATE -> minOf(scale, 0.85f)
                     ThermalState.SEVERE -> minOf(scale, 0.75f)
                     ThermalState.CRITICAL -> minOf(scale, 0.67f)
-                    else -> scale
+                    ThermalState.NORMAL, ThermalState.LIGHT, ThermalState.UNKNOWN -> scale
                 }
                 reasons.add("Dynamic resolution scaled to ${(scale * 100).toInt()}% for thermal protection.")
             }
