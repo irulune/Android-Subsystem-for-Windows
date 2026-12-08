@@ -51,15 +51,34 @@ class RuntimeProvisionerTest {
         val layout = RuntimeDirectoryLayout(folder.newFolder())
         val provisioner = RuntimeProvisioner(layout)
         val mediaTek = HardwareProfile(
+            deviceName = "MediaTek Helio G99",
+            androidRelease = "14",
+            sdkLevel = 34,
             socName = "MT6833",
+            isMediaTek = true,
             abis = listOf("arm64-v8a"),
-            gpuFamily = GpuFamily.MALI,
-            gpuName = "Mali-G57 MC2",
+            has32BitSupport = false,
+            cpuCores = 8,
+            maxCpuFrequencyMhz = 2200,
+            cpuFeatures = emptySet(),
             totalRamBytes = 6L * 1024 * 1024 * 1024,
             availableRamBytes = 3L * 1024 * 1024 * 1024,
-            cpuCores = 8,
-            vulkan = VulkanInfo("1.1.0", "Mali-G57 MC2", textureCompressionBc = false),
+            freeStorageBytes = 20L * 1024 * 1024 * 1024,
+            pageSizeBytes = 4096L,
             thermal = ThermalState.LIGHT,
+            gpuName = "Mali-G57 MC2",
+            gpuFamily = GpuFamily.MALI,
+            vulkan = VulkanInfo(
+                deviceName = "Mali-G57 MC2",
+                vendorId = 5045,
+                major = 1,
+                minor = 1,
+                patch = 177,
+                driverVersion = 1L,
+                textureCompressionBc = false,
+                geometryShader = true,
+                extensions = emptySet(),
+            ),
         )
 
         val plan = provisioner.buildProvisioningPlan(mediaTek).associateBy { it.component }

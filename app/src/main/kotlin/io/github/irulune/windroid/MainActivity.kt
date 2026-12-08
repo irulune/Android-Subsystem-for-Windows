@@ -43,13 +43,13 @@ import io.github.irulune.windroid.ui.screens.HardwareMonitorScreen
 import io.github.irulune.windroid.ui.screens.LibraryScreen
 import io.github.irulune.windroid.ui.screens.SessionWorkspaceScreen
 import io.github.irulune.windroid.ui.screens.SettingsAndDiagnosticsScreen
-import io.github.irulune.windroid.ui.theme.WinDroidTheme
+import io.github.irulune.windroid.ui.theme.AswTheme
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
 enum class RootTab(val label: String) {
     LIBRARY("Library"),
-    WORKSPACE("Workspace"),
+    WORKSPACE("Desktop"),
     MONITOR("Monitor"),
     SETTINGS("Settings"),
 }
@@ -67,8 +67,9 @@ class MainActivity : ComponentActivity() {
         handleShortcutIntent(intent)
 
         setContent {
-            WinDroidTheme {
-                WinDroidRoot(
+            val darkTheme by container.darkTheme.collectAsState()
+            AswTheme(darkTheme = darkTheme) {
+                AswRoot(
                     container = container,
                     shortcutProfileFlow = pendingShortcutProfileId,
                     onConsumeShortcut = { pendingShortcutProfileId.value = null },
@@ -131,7 +132,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun WinDroidRoot(
+private fun AswRoot(
     container: WinDroidContainer,
     shortcutProfileFlow: MutableStateFlow<String?>,
     onConsumeShortcut: () -> Unit,
@@ -143,6 +144,7 @@ private fun WinDroidRoot(
     val pendingShortcutId by shortcutProfileFlow.collectAsState()
     val inputSettings by container.inputDispatcher.settings.collectAsState()
     val ballVisible by container.inputDispatcher.isFloatingBallVisible.collectAsState()
+    val minimizedWindows by container.windowManager.minimizedWindows.collectAsState()
 
     var currentTab by remember { mutableStateOf(RootTab.LIBRARY) }
     var detailProfileId by remember { mutableStateOf<String?>(null) }
@@ -162,16 +164,16 @@ private fun WinDroidRoot(
         ).also(onRegisterOverlayController)
     }
 
-    LaunchedEffect(currentTab, inputSettings, ballVisible) {
+    LaunchedEffect(currentTab, inputSettings, ballVisible, minimizedWindows.size) {
         val showSystemBall = currentTab != RootTab.WORKSPACE &&
             inputSettings.useSystemOverlay &&
-            ballVisible
-        overlayController.sync(showSystemBall, inputSettings)
+            (ballVisible || minimizedWindows.isNotEmpty())
+        overlayController.sync(showSystemBall, inputSettings, minimizedWindows.size)
     }
 
     LaunchedEffect(pendingShortcutId) {
         val targetId = pendingShortcutId ?: return@LaunchedEffect
-        when (val resolution = ShortcutValidator.resolve(targetId, container.library, container.importer)) {
+        when (val resolution = ShortcutValidator.resolve(targetId, container.library, container.importer, container.runtimeLayout)) {
             is ShortcutResolution.Valid -> {
                 detailProfileId = null
                 workspaceProfile = resolution.profile
@@ -187,6 +189,13 @@ private fun WinDroidRoot(
     }
 
     val detailProfile = detailProfileId?.let { id -> apps?.firstOrNull { it.id == id } }
+
+    fun openWorkspaceLaunch(profile: AppProfile) {
+        detailProfileId = null
+        workspaceProfile = profile
+        launchNonce++
+        currentTab = RootTab.WORKSPACE
+    }
 
     fun showMessage(msg: String) {
         scope.launch { snackbarHostState.showSnackbar(msg) }
@@ -235,12 +244,7 @@ private fun WinDroidRoot(
                     profile = detailProfile,
                     container = container,
                     onBack = { detailProfileId = null },
-                    onLaunch = { profile ->
-                        detailProfileId = null
-                        workspaceProfile = profile
-                        launchNonce++
-                        currentTab = RootTab.WORKSPACE
-                    },
+                    onLaunch = ::openWorkspaceLaunch,
                     onShowMessage = ::showMessage,
                 )
             } else {
@@ -248,11 +252,8 @@ private fun WinDroidRoot(
                     RootTab.LIBRARY -> LibraryScreen(
                         container = container,
                         onOpenDetails = { detailProfileId = it.id },
-                        onLaunchApp = { profile ->
-                            workspaceProfile = profile
-                            launchNonce++
-                            currentTab = RootTab.WORKSPACE
-                        },
+                        onLaunchApp = ::openWorkspaceLaunch,
+                        onOpenDesktop = { currentTab = RootTab.WORKSPACE },
                         onShowMessage = ::showMessage,
                     )
 
@@ -261,6 +262,7 @@ private fun WinDroidRoot(
                         selectedProfile = workspaceProfile,
                         launchTriggerNonce = launchNonce,
                         onExitWorkspace = { currentTab = RootTab.LIBRARY },
+                        onOpenRuntimeSetup = { currentTab = RootTab.SETTINGS },
                     )
 
                     RootTab.MONITOR -> HardwareMonitorScreen(container = container)
