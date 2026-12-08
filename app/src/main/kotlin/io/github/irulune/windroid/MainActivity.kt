@@ -7,7 +7,11 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
@@ -16,13 +20,17 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -32,7 +40,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import io.github.irulune.windroid.core.model.AppProfile
 import io.github.irulune.windroid.core.shortcut.ShortcutResolution
 import io.github.irulune.windroid.core.shortcut.ShortcutValidator
@@ -156,7 +169,6 @@ private fun AswRoot(
     val overlayController = remember(context) {
         SystemOverlayBallController(
             context = context,
-            dispatcher = container.inputDispatcher,
             onTapBall = { currentTab = RootTab.WORKSPACE },
             onPersistSettings = { updated ->
                 scope.launch { container.preferencesRepository.saveInputSettings(updated) }
@@ -201,76 +213,144 @@ private fun AswRoot(
         scope.launch { snackbarHostState.showSnackbar(msg) }
     }
 
+    val configuration = LocalConfiguration.current
+    val useRail = configuration.screenWidthDp >= 600
+    val useTwoPaneLibrary = configuration.screenWidthDp >= 840
+
+    fun tabIcon(tab: RootTab): ImageVector = when (tab) {
+        RootTab.LIBRARY -> Icons.Default.Home
+        RootTab.WORKSPACE -> Icons.Default.PlayArrow
+        RootTab.MONITOR -> Icons.Default.Info
+        RootTab.SETTINGS -> Icons.Default.Settings
+    }
+
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
-            if (detailProfile == null) {
+            if (!useRail && detailProfile == null) {
                 NavigationBar {
-                    NavigationBarItem(
-                        selected = currentTab == RootTab.LIBRARY,
-                        onClick = { currentTab = RootTab.LIBRARY },
-                        icon = { Icon(Icons.Default.Home, contentDescription = null) },
-                        label = { Text(RootTab.LIBRARY.label) },
-                    )
-                    NavigationBarItem(
-                        selected = currentTab == RootTab.WORKSPACE,
-                        onClick = { currentTab = RootTab.WORKSPACE },
-                        icon = { Icon(Icons.Default.PlayArrow, contentDescription = null) },
-                        label = { Text(RootTab.WORKSPACE.label) },
-                    )
-                    NavigationBarItem(
-                        selected = currentTab == RootTab.MONITOR,
-                        onClick = { currentTab = RootTab.MONITOR },
-                        icon = { Icon(Icons.Default.Info, contentDescription = null) },
-                        label = { Text(RootTab.MONITOR.label) },
-                    )
-                    NavigationBarItem(
-                        selected = currentTab == RootTab.SETTINGS,
-                        onClick = { currentTab = RootTab.SETTINGS },
-                        icon = { Icon(Icons.Default.Settings, contentDescription = null) },
-                        label = { Text(RootTab.SETTINGS.label) },
-                    )
+                    RootTab.entries.forEach { tab ->
+                        NavigationBarItem(
+                            selected = currentTab == tab,
+                            onClick = { currentTab = tab },
+                            icon = { Icon(tabIcon(tab), contentDescription = null) },
+                            label = { Text(tab.label) },
+                        )
+                    }
                 }
             }
         },
     ) { innerPadding ->
-        Box(
+        Row(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
-            if (detailProfile != null) {
-                AppDetailsScreen(
-                    profile = detailProfile,
-                    container = container,
-                    onBack = { detailProfileId = null },
-                    onLaunch = ::openWorkspaceLaunch,
-                    onShowMessage = ::showMessage,
-                )
-            } else {
-                when (currentTab) {
-                    RootTab.LIBRARY -> LibraryScreen(
+            if (useRail && (useTwoPaneLibrary || detailProfile == null)) {
+                NavigationRail(
+                    header = {
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            "ASW",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Black,
+                        )
+                    },
+                ) {
+                    RootTab.entries.forEach { tab ->
+                        NavigationRailItem(
+                            selected = currentTab == tab,
+                            onClick = {
+                                if (tab != RootTab.LIBRARY && !useTwoPaneLibrary) {
+                                    detailProfileId = null
+                                }
+                                currentTab = tab
+                            },
+                            icon = { Icon(tabIcon(tab), contentDescription = null) },
+                            label = { Text(tab.label) },
+                        )
+                    }
+                }
+                VerticalDivider()
+            }
+
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
+            ) {
+                if (detailProfile != null && !(useTwoPaneLibrary && currentTab == RootTab.LIBRARY)) {
+                    AppDetailsScreen(
+                        profile = detailProfile,
                         container = container,
-                        onOpenDetails = { detailProfileId = it.id },
-                        onLaunchApp = ::openWorkspaceLaunch,
-                        onOpenDesktop = { currentTab = RootTab.WORKSPACE },
+                        onBack = { detailProfileId = null },
+                        onLaunch = ::openWorkspaceLaunch,
                         onShowMessage = ::showMessage,
                     )
+                } else {
+                    when (currentTab) {
+                        RootTab.LIBRARY -> {
+                            if (useTwoPaneLibrary) {
+                                Row(modifier = Modifier.fillMaxSize()) {
+                                    Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                                        LibraryScreen(
+                                            container = container,
+                                            onOpenDetails = { detailProfileId = it.id },
+                                            onLaunchApp = ::openWorkspaceLaunch,
+                                            onOpenDesktop = { currentTab = RootTab.WORKSPACE },
+                                            onShowMessage = ::showMessage,
+                                        )
+                                    }
+                                    VerticalDivider()
+                                    Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                                        if (detailProfile != null) {
+                                            AppDetailsScreen(
+                                                profile = detailProfile,
+                                                container = container,
+                                                onBack = { detailProfileId = null },
+                                                onLaunch = ::openWorkspaceLaunch,
+                                                onShowMessage = ::showMessage,
+                                            )
+                                        } else {
+                                            Box(
+                                                modifier = Modifier.fillMaxSize().padding(24.dp),
+                                                contentAlignment = Alignment.Center,
+                                            ) {
+                                                Text(
+                                                    "Select a Windows app on the left to inspect compatibility, Wine prefix, install logs, or launch options.",
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            } else {
+                                LibraryScreen(
+                                    container = container,
+                                    onOpenDetails = { detailProfileId = it.id },
+                                    onLaunchApp = ::openWorkspaceLaunch,
+                                    onOpenDesktop = { currentTab = RootTab.WORKSPACE },
+                                    onShowMessage = ::showMessage,
+                                )
+                            }
+                        }
 
-                    RootTab.WORKSPACE -> SessionWorkspaceScreen(
-                        container = container,
-                        selectedProfile = workspaceProfile,
-                        launchTriggerNonce = launchNonce,
-                        onExitWorkspace = { currentTab = RootTab.LIBRARY },
-                        onOpenRuntimeSetup = { currentTab = RootTab.SETTINGS },
-                    )
+                        RootTab.WORKSPACE -> SessionWorkspaceScreen(
+                            container = container,
+                            selectedProfile = workspaceProfile,
+                            launchTriggerNonce = launchNonce,
+                            onExitWorkspace = { currentTab = RootTab.LIBRARY },
+                            onOpenRuntimeSetup = { currentTab = RootTab.SETTINGS },
+                        )
 
-                    RootTab.MONITOR -> HardwareMonitorScreen(container = container)
+                        RootTab.MONITOR -> HardwareMonitorScreen(container = container)
 
-                    RootTab.SETTINGS -> SettingsAndDiagnosticsScreen(
-                        container = container,
-                        onShowMessage = ::showMessage,
-                    )
+                        RootTab.SETTINGS -> SettingsAndDiagnosticsScreen(
+                            container = container,
+                            onShowMessage = ::showMessage,
+                        )
+                    }
                 }
             }
         }

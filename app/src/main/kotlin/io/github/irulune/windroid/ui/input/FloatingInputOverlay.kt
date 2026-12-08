@@ -343,6 +343,7 @@ private fun FloatingControlPanel(
             when (activeTab) {
                 FloatingInputTab.MENU -> {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        // Dedicated Running / Minimized Apps launcher strip right in the control menu
                         OutlinedButton(
                             onClick = { onTabSelected(FloatingInputTab.APPS) },
                             modifier = Modifier.fillMaxWidth(),
@@ -537,12 +538,23 @@ fun InputQuickSettingsPanel(
     settings: InputSettings,
     onUpdateSettings: ((InputSettings) -> InputSettings) -> Unit,
     onHideBall: (() -> Unit)? = null,
+    scrollable: Boolean = true,
 ) {
-    val canOverlay = Settings.canDrawOverlays(context)
+    val canOverlay = remember(context) {
+        runCatching { Settings.canDrawOverlays(context) }.getOrDefault(false)
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .verticalScroll(rememberScrollState()),
+            .then(
+                if (scrollable) {
+                    Modifier
+                        .heightIn(max = 300.dp)
+                        .verticalScroll(rememberScrollState())
+                } else {
+                    Modifier
+                },
+            ),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(

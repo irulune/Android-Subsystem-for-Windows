@@ -8,11 +8,13 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -69,8 +71,12 @@ fun SettingsAndDiagnosticsScreen(
     var planItems by remember { mutableStateOf<List<RuntimeComponentPlanItem>>(emptyList()) }
     var pendingComponentForZip by remember { mutableStateOf<ComponentId?>(null) }
 
-    fun refreshPlan() {
-        planItems = container.runtimeProvisioner.buildProvisioningPlan(hardwareSnap.profile)
+    suspend fun refreshPlan() {
+        val items = withContext(Dispatchers.IO) {
+            runCatching { container.runtimeProvisioner.buildProvisioningPlan(hardwareSnap.profile) }
+                .getOrDefault(emptyList())
+        }
+        planItems = items
     }
 
     LaunchedEffect(hardwareSnap.profile) {
@@ -109,14 +115,20 @@ fun SettingsAndDiagnosticsScreen(
     Scaffold(
         topBar = { TopAppBar(title = { Text("ASW Settings & Runtime") }) },
     ) { innerPadding ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(innerPadding),
+            contentAlignment = Alignment.TopCenter,
         ) {
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 840.dp)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Appearance & Window Manager", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -162,7 +174,7 @@ fun SettingsAndDiagnosticsScreen(
                                     OutlinedButton(
                                         onClick = {
                                             container.runtimeProvisioner.removeComponent(item.component)
-                                            refreshPlan()
+                                            scope.launch { refreshPlan() }
                                             onShowMessage("Removed ${item.component.displayName}")
                                         },
                                     ) {
@@ -252,6 +264,7 @@ fun SettingsAndDiagnosticsScreen(
                             container.inputDispatcher.updateSettings(transform)
                             scope.launch { container.preferencesRepository.saveInputSettings(container.inputDispatcher.settings.value) }
                         },
+                        scrollable = false,
                     )
                 }
             }
@@ -307,6 +320,7 @@ fun SettingsAndDiagnosticsScreen(
                     }
                 }
             }
+        }
         }
     }
 }
