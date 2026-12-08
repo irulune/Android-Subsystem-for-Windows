@@ -59,7 +59,7 @@ class RuntimeDirectoryLayout(val rootDir: File) {
     }
 
     private fun inspectDir(id: ComponentId, dir: File, expectedMarker: String): ComponentStatus {
-        if (!dir.isDirectory) return ComponentState.NotIntegrated
+        if (!dir.isDirectory) return ComponentStatus(id, ComponentState.NotIntegrated)
         val markerExists = dir.walkTopDown().maxDepth(3).any { it.isFile && it.name.contains(expectedMarker, ignoreCase = true) }
         val state = if (markerExists) {
             ComponentState.Ready(readVersionMarker(dir) ?: "Installed")
