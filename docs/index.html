@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Android Subsystem for Windows (ASW) — Native Windows App Container for ARM64 Android</title>
+  <meta name="description" content="Android Subsystem for Windows (ASW): install, isolate, and run individual Windows .exe and .msi applications in independent desktop windows on ARM64 Android." />
+  <link rel="icon" type="image/jpeg" href="assets/asw-monochrome.jpg" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a href="#top" class="brand">
+        <img src="assets/asw-monochrome.jpg" alt="ASW Monochrome Emblem" class="brand-logo" />
+        <div class="brand-copy">
+          <span class="brand-name">Android Subsystem for Windows</span>
+          <span class="brand-tag">ASW • Open Architecture</span>
+        </div>
+      </a>
+      <nav class="nav-links" aria-label="Primary Navigation">
+        <a href="#features">Lifecycle</a>
+        <a href="#window-demo">Window Manager</a>
+        <a href="#architecture">ARM64 Stack</a>
+        <a href="#honesty">Status</a>
+      </nav>
+      <div class="nav-actions">
+        <button id="theme-toggle" class="btn-outline" type="button" aria-label="Toggle Light and Dark Theme">Light Theme</button>
+        <a href="https://github.com/irulune/WinDroid" class="btn-primary" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero Section -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="eyebrow">Native Android Application Container • Target: ARM64 MediaTek + 6 GB RAM</div>
+          <h1>Run individual Windows apps natively inside Android.</h1>
+          <p class="lead">
+            <strong>Android Subsystem for Windows (ASW)</strong> installs <code>.exe</code> and <code>.msi</code>
+            software into isolated per-app Wine prefixes, launches discovered binaries inside rounded macOS-inspired
+            floating windows, and tucks minimized apps cleanly into a translucent floating input ball.
+          </p>
+          <div class="hero-cta">
+            <a href="#window-demo" class="btn-primary">Interactive Workspace Demo</a>
+            <a href="https://github.com/irulune/WinDroid/blob/main/PROJECT_STATUS.md" class="btn-outline" target="_blank" rel="noopener noreferrer">Verified Status</a>
+          </div>
+          <dl class="hero-metrics">
+            <div>
+              <dt>Architecture</dt>
+              <dd>ARM64 WoW64 + Box64</dd>
+            </div>
+            <div>
+              <dt>GPU Safety</dt>
+              <dd>MediaTek / Mali Ready</dd>
+            </div>
+            <div>
+              <dt>RAM Policy</dt>
+              <dd>Adaptive 6 GB Thermometer</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="hero-emblem-card">
+          <div class="emblem-frame">
+            <img src="assets/asw-monochrome.jpg" alt="Android Subsystem for Windows monochrome emblem" />
+          </div>
+          <div class="emblem-caption">
+            <span class="mono">ASW • MONOCHROME MARK</span>
+            <span>Four-pane perspective fused with a two-node bridge</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Core Lifecycle Features -->
+    <section id="features" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">End-to-End Application Lifecycle</span>
+          <h2>Not a desktop clone. An app-first Windows container.</h2>
+        </div>
+        <div class="card-grid">
+          <article class="card">
+            <h3>1. Confirmation-Gated Installers</h3>
+            <p>
+              Select <code>.exe</code> installers (NSIS, Inno Setup, InstallShield), <code>.msi</code> packages via Wine
+              <code>msiexec</code>, or portable binaries. Inspects PE/PE32+ metadata, checks SHA-256 duplicates,
+              preserves logs, and never executes silently without confirmation.
+            </p>
+          </article>
+          <article class="card">
+            <h3>2. Per-App Isolated Prefixes</h3>
+            <p>
+              Each application receives an isolated <code>WINEPREFIX</code> with explicit ownership metadata and custom
+              <code>drive_c</code> install directories. Uninstalling an app never deletes unrelated apps or shared prefixes.
+            </p>
+          </article>
+          <article class="card">
+            <h3>3. Post-Install App Discovery</h3>
+            <p>
+              Scans <code>drive_c</code> after installation, deprioritizes uninstallers and redistributable helpers,
+              extracts embedded PE <code>RT_ICON</code> assets when present, and lets you switch the main executable anytime.
+            </p>
+          </article>
+          <article class="card">
+            <h3>4. Physical &amp; Floating Input</h3>
+            <p>
+              Unifies USB/Bluetooth keyboards, mice, hover, double-click, wheel scroll, and pointer capture with a
+              draggable floating ball containing Virtual QWERTY, Trackpad, Special Keys, and Running Apps switcher.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive macOS-Inspired Window & Floating Ball Demo -->
+    <section id="window-demo" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">Interactive Preview</span>
+          <h2>Independent Windows + Floating Ball Minimization</h2>
+          <p class="section-sub">
+            Drag a window by its title bar, press <strong>Yellow</strong> to minimize it into the floating ball, or tap
+            the floating <strong>ASW</strong> ball to inspect minimized apps and restore running state.
+          </p>
+        </div>
+
+        <div class="workspace-sim" id="workspace-sim">
+          <div class="sim-topbar">
+            <span class="mono" id="sim-status">2 open • 0 minimized • Balanced 6 GB RAM</span>
+            <div class="sim-actions">
+              <button type="button" class="btn-chip" id="sim-reset">Reset Windows</button>
+            </div>
+          </div>
+
+          <div class="sim-desktop" id="sim-desktop">
+            <!-- Window 1: Resizable -->
+            <div class="sim-window focused" data-win="npp" style="left: 28px; top: 26px; width: 320px; height: 210px;">
+              <div class="sim-titlebar">
+                <div class="traffic-lights">
+                  <button class="tl close" data-action="close" title="Close"></button>
+                  <button class="tl minimize" data-action="minimize" title="Minimize to Ball"></button>
+                  <button class="tl maximize" data-action="maximize" title="Maximize / Restore"></button>
+                </div>
+                <span class="sim-title">Notepad++ (Resizable)</span>
+                <span class="sim-badge">x64 • WineD3D</span>
+              </div>
+              <div class="sim-body">
+                <p class="mono small">[Prefix] isolated • drive_c/Program Files/Notepad++/notepad++.exe</p>
+                <p class="small">Window size, position, and running session stay intact across minimize &amp; restore.</p>
+              </div>
+            </div>
+
+            <!-- Window 2: Fixed Aspect -->
+            <div class="sim-window" data-win="7z" style="left: 220px; top: 96px; width: 260px; height: 175px;">
+              <div class="sim-titlebar">
+                <div class="traffic-lights">
+                  <button class="tl close" data-action="close" title="Close"></button>
+                  <button class="tl minimize" data-action="minimize" title="Minimize to Ball"></button>
+                  <button class="tl maximize" data-action="maximize" title="Maximize (Aspect Locked)"></button>
+                </div>
+                <span class="sim-title">7-Zip (Fixed Aspect)</span>
+                <span class="sim-badge">Fixed 3:2</span>
+              </div>
+              <div class="sim-body">
+                <p class="mono small">[Display] Aspect-ratio preserved</p>
+                <p class="small">Fixed-size tools center proportionally without distortion when maximized.</p>
+              </div>
+            </div>
+
+            <!-- Translucent Floating Input Ball -->
+            <button type="button" class="sim-ball" id="sim-ball" aria-label="Open ASW Floating Control Panel">
+              <span>ASW</span>
+              <span class="sim-ball-badge" id="sim-ball-badge" hidden>0</span>
+            </button>
+
+            <!-- Compact Floating Ball Panel -->
+            <div class="sim-ball-panel" id="sim-ball-panel" hidden>
+              <div class="sim-panel-head">
+                <strong>ASW Floating Ball Panel</strong>
+                <button type="button" id="sim-panel-close" class="btn-chip">Close</button>
+              </div>
+              <div class="sim-panel-tabs">
+                <span class="pill active">Apps</span>
+                <span class="pill">Keyboard</span>
+                <span class="pill">Trackpad</span>
+                <span class="pill">Special</span>
+                <span class="pill">Settings</span>
+              </div>
+              <div id="sim-apps-list" class="sim-apps-list"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ARM64 MediaTek Stack -->
+    <section id="architecture" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">Engineered for Non-Root ARM64 Android</span>
+          <h2>MediaTek-Aware Translation &amp; Resource Stack</h2>
+        </div>
+        <div class="stack-table-wrap">
+          <table class="stack-table">
+            <thead>
+              <tr>
+                <th>Layer</th>
+                <th>Implementation</th>
+                <th>MediaTek / 6 GB RAM Design Decision</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Execution &amp; Prefixes</td>
+                <td><code>ManagedWindowsRuntime</code>, <code>WinePrefixManager</code></td>
+                <td>Per-app isolated prefixes + SHA-256 verified runtime package provisioning.</td>
+              </tr>
+              <tr>
+                <td>CPU Translation</td>
+                <td><code>Box64</code> / Wine WoW64</td>
+                <td>Prefers 64-bit WoW64 on <code>arm64-v8a</code>-only Android devices lacking 32-bit Zygote.</td>
+              </tr>
+              <tr>
+                <td>Graphics Backend</td>
+                <td><code>PerformanceAdvisor</code> + <code>VulkanProbe</code> JNI</td>
+                <td>Selects <code>WineD3D</code> (OpenGL ES / Vulkan) when Mali lacks Vulkan BC compression; never forces Qualcomm Turnip.</td>
+              </tr>
+              <tr>
+                <td>Memory &amp; Thermals</td>
+                <td><code>AdaptiveRamManager</code> + <code>AndroidHardwareMonitor</code></td>
+                <td>Continuous thermometer pressure tracking wired to Android <code>ComponentCallbacks2</code> without fake RAM allocation.</td>
+              </tr>
+              <tr>
+                <td>Execution Safety</td>
+                <td><code>targetSdk = 28</code> (ADR 0001)</td>
+                <td>Avoids Android 10+ W^X blocks when launching user-provisioned native Wine/Box64 binaries inside app storage.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Honest Status Section -->
+    <section id="honesty" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">Transparent Verification Status</span>
+          <h2>Verified CI vs On-Device Milestones</h2>
+        </div>
+        <div class="card-grid two-col">
+          <article class="card">
+            <h3>Verified in Automated CI</h3>
+            <ul class="clean-list">
+              <li>Pure-JVM <code>:core:test</code> suite covering PE/MSI inspection, PE icon extraction, installer lifecycle, prefix safety, window manager, floating-ball minimization, adaptive RAM, and runtime provisioning.</li>
+              <li><code>:app:lintDebug</code> with strict error enforcement and NDK/CMake native probe compilation.</li>
+              <li><code>:app:assembleDebug</code> Android APK packaging for ARM64 &amp; x86_64 ABIs.</li>
+            </ul>
+          </article>
+          <article class="card">
+            <h3>Honest Runtime Limitations</h3>
+            <ul class="clean-list">
+              <li>Wine, Box64, Mesa wrappers, and X11 display bridge binaries are not bundled in Git; ASW includes <code>RuntimeProvisioner</code> to import verified <code>.zip</code> archives cleanly.</li>
+              <li>Launching an app without provisioned runtime binaries surfaces <code>RuntimeUnavailable</code> honestly while keeping the desktop window and input sandbox active.</li>
+              <li>No application in <code>KnownApps</code> is marked confirmed working until verified on physical ARM64 Android hardware.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img src="assets/asw-monochrome.jpg" alt="ASW Logo" class="brand-logo small" />
+        <span>Android Subsystem for Windows (ASW)</span>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/irulune/WinDroid" target="_blank" rel="noopener noreferrer">Source Repository</a>
+        <a href="https://github.com/irulune/WinDroid/blob/main/HANDOFF.md" target="_blank" rel="noopener noreferrer">Technical Handoff</a>
+        <a href="https://github.com/irulune/WinDroid/blob/main/docs/RUNTIME_INTEGRATION.md" target="_blank" rel="noopener noreferrer">Runtime Integration</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
