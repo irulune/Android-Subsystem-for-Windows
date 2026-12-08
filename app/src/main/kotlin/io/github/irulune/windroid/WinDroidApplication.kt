@@ -66,13 +66,13 @@ class WinDroidContainer(application: Application) {
     private val mutableDarkTheme = MutableStateFlow(true)
     val darkTheme: StateFlow<Boolean> = mutableDarkTheme.asStateFlow()
 
-    val hardwareMonitor = AndroidHardwareMonitor(
+    val hardwareMonitor: AndroidHardwareMonitor = AndroidHardwareMonitor(
         context = application,
         ramManager = ramManager,
         runtimePidProvider = { runtime.activePid() },
     )
 
-    val runtime = ManagedWindowsRuntime(
+    val runtime: ManagedWindowsRuntime = ManagedWindowsRuntime(
         layout = runtimeLayout,
         hardwareProvider = { hardwareMonitor.snapshot.value.profile },
         performanceProvider = { profile ->
@@ -88,7 +88,7 @@ class WinDroidContainer(application: Application) {
         thermometerProvider = { ramManager.state.value.thermometer },
     )
 
-    val installerCoordinator = InstallerCoordinator(
+    val installerCoordinator: InstallerCoordinator = InstallerCoordinator(
         library = library,
         importer = importer,
         layout = runtimeLayout,
@@ -108,12 +108,12 @@ class WinDroidContainer(application: Application) {
         thermometerProvider = { ramManager.state.value.thermometer },
     )
 
-    val windowManager = DesktopWindowManager(
+    val windowManager: DesktopWindowManager = DesktopWindowManager(
         onFocusSession = { sessionId -> runtime.setFocusedSession(sessionId) },
         onTerminateSession = { sessionId -> runtime.stopSession(sessionId) },
     )
 
-    val inputBridge = AndroidInputBridge(application, inputDispatcher)
+    val inputBridge: AndroidInputBridge = AndroidInputBridge(application, inputDispatcher)
 
     init {
         inputDispatcher.attachSink("runtime", runtime)

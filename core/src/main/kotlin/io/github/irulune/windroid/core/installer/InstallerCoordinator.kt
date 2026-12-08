@@ -22,10 +22,14 @@ import io.github.irulune.windroid.core.runtime.SystemRuntimeProcessStarter
 import io.github.irulune.windroid.core.runtime.WineEnvironmentBuilder
 import java.io.File
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -89,6 +93,7 @@ class InstallerCoordinator(
 
     private val activeHandles = LinkedHashMap<String, ManagedProcessHandle>()
     private val activeJobs = LinkedHashMap<String, Job>()
+    private val startingProfiles = LinkedHashSet<String>()
 
     /**
      * Resolves the executable that should be launched for [profile].
@@ -161,7 +166,7 @@ class InstallerCoordinator(
         }
 
         synchronized(this) {
-            if (activeJobs[request.profileId]?.isActive == true) {
+            if (activeJobs[request.profileId]?.isActive == true || request.profileId in startingProfiles) {
                 val existing = mutableStates.value[request.profileId]
                 if (existing != null) {
                     updateState(
@@ -173,7 +178,18 @@ class InstallerCoordinator(
                 }
                 return false
             }
+            startingProfiles.add(request.profileId)
         }
+        return try {
+            startInstallInternal(request)
+        } finally {
+            synchronized(this) {
+                startingProfiles.remove(request.profileId)
+            }
+        }
+    }
+
+    private suspend fun startInstallInternal(request: InstallRequest): Boolean {
 
         library.load()
         val profile = library.apps.value.orEmpty().firstOrNull { it.id == request.profileId } ?: return false
@@ -317,7 +333,8 @@ class InstallerCoordinator(
             ),
         )
 
-        val job = scope.launch {
+        val startedSignal = CompletableDeferred<Boolean>()
+        val job = scope.launch(start = CoroutineStart.LAZY) {
             runInstallerProcess(
                 profile = updatedProfile,
                 appName = appName,
@@ -328,12 +345,15 @@ class InstallerCoordinator(
                 spec = spec,
                 isMsi = isMsi,
                 startedAt = startedAt,
+                startedSignal = startedSignal,
             )
         }
         synchronized(this) {
             activeJobs[profile.id] = job
         }
-        return true
+        job.invokeOnCompletion { startedSignal.complete(false) }
+        job.start()
+        return startedSignal.await()
     }
 
     suspend fun awaitInstall(profileId: String) {
@@ -348,8 +368,8 @@ class InstallerCoordinator(
     suspend fun cancelAndAwait(profileId: String) {
         val handle = synchronized(this) { activeHandles.remove(profileId) }
         val job = synchronized(this) { activeJobs.remove(profileId) }
-        handle?.destroy()
         job?.cancel()
+        handle?.destroy()
         job?.join()
 
         val cur = mutableStates.value[profileId] ?: return
@@ -390,6 +410,7 @@ class InstallerCoordinator(
         spec: io.github.irulune.windroid.core.runtime.RuntimeLaunchSpec,
         isMsi: Boolean,
         startedAt: Long,
+        startedSignal: CompletableDeferred<Boolean>,
     ) {
         val collectedLogs = (mutableStates.value[profile.id]?.logs ?: emptyList()).toMutableList()
         fun appendLog(line: String) {
@@ -406,6 +427,7 @@ class InstallerCoordinator(
         val handle = try {
             processStarter.start(spec) { line -> appendLog(line) }
         } catch (t: Throwable) {
+            startedSignal.complete(false)
             appendLog("[ASW] Failed to start installer process: $t")
             writeInstallLog(logFile, collectedLogs)
             val err = WinDroidError.InstallerFailed(appName, detail = t.toString())
@@ -429,11 +451,13 @@ class InstallerCoordinator(
         }
 
         synchronized(this) { activeHandles[profile.id] = handle }
+        startedSignal.complete(true)
 
         try {
             val exitCode = withTimeoutOrNull(defaultTimeoutMillis) {
                 handle.awaitExit()
             }
+            currentCoroutineContext().ensureActive()
             if (exitCode == null) {
                 handle.destroy()
                 val timeoutSecs = (defaultTimeoutMillis / 1_000L).coerceAtLeast(1L)
@@ -480,6 +504,7 @@ class InstallerCoordinator(
                 return
             }
 
+            // Scan Wine prefix to locate the actual launch executable(s).
             val discovery = PrefixExecutableScanner.discover(prefixDir, appName, preSnapshot)
             val chosen = discovery.suggestedDefault
             val iconRel = extractIconForSelection(profile, chosen, prefixDir)
