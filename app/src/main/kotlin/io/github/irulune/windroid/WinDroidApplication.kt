@@ -4,9 +4,12 @@ import android.app.Application
 import android.content.ComponentCallbacks2
 import android.content.res.Configuration
 import io.github.irulune.windroid.core.error.ErrorLog
+import io.github.irulune.windroid.core.error.WinDroidError
 import io.github.irulune.windroid.core.importing.ExecutableImporter
 import io.github.irulune.windroid.core.importing.ImportCoordinator
 import io.github.irulune.windroid.core.input.InputDispatcher
+import io.github.irulune.windroid.core.installer.InstallerCoordinator
+import io.github.irulune.windroid.core.installer.WinePrefixManager
 import io.github.irulune.windroid.core.library.JsonAppLibrary
 import io.github.irulune.windroid.core.memory.AdaptiveRamManager
 import io.github.irulune.windroid.core.performance.FpsTracker
@@ -14,6 +17,8 @@ import io.github.irulune.windroid.core.performance.PerformanceAdvisor
 import io.github.irulune.windroid.core.performance.PerformanceConfig
 import io.github.irulune.windroid.core.runtime.ManagedWindowsRuntime
 import io.github.irulune.windroid.core.runtime.RuntimeDirectoryLayout
+import io.github.irulune.windroid.core.runtime.RuntimeProvisioner
+import io.github.irulune.windroid.core.window.DesktopWindowManager
 import io.github.irulune.windroid.data.AppPreferencesRepository
 import io.github.irulune.windroid.hardware.AndroidHardwareMonitor
 import io.github.irulune.windroid.input.AndroidInputBridge
@@ -27,7 +32,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-/** Application-scoped dependencies wiring :core logic with real Android probes, input, and storage. */
+/** Application-scoped container wiring :core subsystem logic with real Android probes, input, storage, and windows. */
 class WinDroidContainer(application: Application) {
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -37,7 +42,7 @@ class WinDroidContainer(application: Application) {
         file = File(libraryRoot, "library.json"),
         onCorrupt = { backup, cause ->
             errorLog.record(
-                io.github.irulune.windroid.core.error.WinDroidError.StorageFailure(
+                WinDroidError.StorageFailure(
                     "Library file was unreadable and backed up to ${backup.name}.",
                     cause.toString(),
                 ),
@@ -51,15 +56,20 @@ class WinDroidContainer(application: Application) {
     val inputDispatcher = InputDispatcher()
     val preferencesRepository = AppPreferencesRepository(application)
     val runtimeLayout = RuntimeDirectoryLayout(File(application.filesDir, "runtime"))
+    val prefixManager = WinePrefixManager(runtimeLayout)
+    val runtimeProvisioner = RuntimeProvisioner(runtimeLayout)
     val fpsTracker = FpsTracker()
 
     private val mutablePerformanceConfig = MutableStateFlow(PerformanceConfig())
     val performanceConfig: StateFlow<PerformanceConfig> = mutablePerformanceConfig.asStateFlow()
 
+    private val mutableDarkTheme = MutableStateFlow(true)
+    val darkTheme: StateFlow<Boolean> = mutableDarkTheme.asStateFlow()
+
     val hardwareMonitor = AndroidHardwareMonitor(
         context = application,
         ramManager = ramManager,
-        runtimePidProvider = { null },
+        runtimePidProvider = { runtime.activePid() },
     )
 
     val runtime = ManagedWindowsRuntime(
@@ -78,6 +88,31 @@ class WinDroidContainer(application: Application) {
         thermometerProvider = { ramManager.state.value.thermometer },
     )
 
+    val installerCoordinator = InstallerCoordinator(
+        library = library,
+        importer = importer,
+        layout = runtimeLayout,
+        runtime = runtime,
+        prefixManager = prefixManager,
+        hardwareProvider = { hardwareMonitor.snapshot.value.profile },
+        performanceProvider = { profile ->
+            PerformanceAdvisor.buildPlan(
+                category = profile.category,
+                hardware = hardwareMonitor.snapshot.value.profile,
+                requestedBackend = profile.launch.graphicsBackend,
+                preset = profile.launch.performancePreset,
+                config = mutablePerformanceConfig.value,
+                memoryPressure = ramManager.state.value.decision.pressure,
+            )
+        },
+        thermometerProvider = { ramManager.state.value.thermometer },
+    )
+
+    val windowManager = DesktopWindowManager(
+        onFocusSession = { sessionId -> runtime.setFocusedSession(sessionId) },
+        onTerminateSession = { sessionId -> runtime.stopSession(sessionId) },
+    )
+
     val inputBridge = AndroidInputBridge(application, inputDispatcher)
 
     init {
@@ -90,11 +125,14 @@ class WinDroidContainer(application: Application) {
             library.load()
             val saved = preferencesRepository.settings.first()
             inputDispatcher.updateSettings { saved.input }
+            mutableDarkTheme.value = saved.darkTheme
             applyPerformanceConfig(saved.performance)
         }
         appScope.launch {
-            runtime.activeSession.collect { session ->
-                ramManager.setRuntimeActive(session != null && session.exitCode == null)
+            runtime.sessions.collect { sessions ->
+                val anyRunning = sessions.values.any { it.exitCode == null }
+                ramManager.setRuntimeActive(anyRunning)
+                windowManager.syncRuntimeSessions(sessions)
             }
         }
         hardwareMonitor.startMonitoring()
@@ -104,6 +142,18 @@ class WinDroidContainer(application: Application) {
     fun applyPerformanceConfig(config: PerformanceConfig) {
         mutablePerformanceConfig.value = config
         ramManager.setProfile(config.resourceProfile)
+    }
+
+    fun setDarkTheme(dark: Boolean) {
+        mutableDarkTheme.value = dark
+        appScope.launch { preferencesRepository.saveDarkTheme(dark) }
+    }
+
+    fun resolveIconFile(relativePath: String?): File? {
+        val rel = relativePath?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        val rootCanonical = libraryRoot.canonicalFile
+        val candidate = File(rootCanonical, rel).canonicalFile
+        return if (candidate.isFile && candidate.path.startsWith(rootCanonical.path + File.separator)) candidate else null
     }
 }
 

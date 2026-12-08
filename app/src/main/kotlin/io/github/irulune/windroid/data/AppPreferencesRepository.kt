@@ -21,9 +21,10 @@ private val Context.windroidDataStore: DataStore<Preferences> by preferencesData
 data class PersistedSettings(
     val input: InputSettings = InputSettings(),
     val performance: PerformanceConfig = PerformanceConfig(),
+    val darkTheme: Boolean = true,
 )
 
-/** DataStore persistence for input preferences, floating ball layout, RAM profile, and performance options. */
+/** DataStore persistence for input preferences, floating ball layout, theme, RAM profile, and performance options. */
 class AppPreferencesRepository(private val context: Context) {
 
     val settings: Flow<PersistedSettings> = context.windroidDataStore.data
@@ -58,6 +59,7 @@ class AppPreferencesRepository(private val context: Context) {
                     targetFpsMode = targetFpsMode,
                     resourceProfile = resourceProfile,
                 ),
+                darkTheme = prefs[KEY_DARK_THEME] ?: true,
             )
         }
 
@@ -87,12 +89,19 @@ class AppPreferencesRepository(private val context: Context) {
         }
     }
 
+    suspend fun saveDarkTheme(darkTheme: Boolean) {
+        context.windroidDataStore.edit { prefs ->
+            prefs[KEY_DARK_THEME] = darkTheme
+        }
+    }
+
     private companion object {
         val KEY_RESOURCE_PROFILE = stringPreferencesKey("resource_profile")
         val KEY_TARGET_FPS_MODE = stringPreferencesKey("target_fps_mode")
         val KEY_DYNAMIC_RES = booleanPreferencesKey("dynamic_resolution")
         val KEY_FRAME_PACING = booleanPreferencesKey("frame_pacing")
         val KEY_THERMAL_GUARD = booleanPreferencesKey("thermal_guard")
+        val KEY_DARK_THEME = booleanPreferencesKey("dark_theme")
 
         val KEY_BALL_ENABLED = booleanPreferencesKey("ball_enabled")
         val KEY_BALL_AUTO_HIDE = booleanPreferencesKey("ball_auto_hide")

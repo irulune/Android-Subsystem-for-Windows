@@ -28,7 +28,7 @@ class SystemOverlayBallController(
     private var ballView: TextView? = null
     private var layoutParams: WindowManager.LayoutParams? = null
 
-    fun sync(shouldShowSystemOverlay: Boolean, settings: InputSettings) {
+    fun sync(shouldShowSystemOverlay: Boolean, settings: InputSettings, minimizedCount: Int = 0) {
         val allowed = Settings.canDrawOverlays(context)
         if (!shouldShowSystemOverlay || !allowed || windowManager == null) {
             hide()
@@ -36,14 +36,14 @@ class SystemOverlayBallController(
         }
         val existing = ballView
         if (existing == null) {
-            show(settings)
+            show(settings, minimizedCount)
         } else {
-            updateAppearance(existing, settings)
+            updateAppearance(existing, settings, minimizedCount)
         }
     }
 
     @SuppressLint("ClickableViewAccessibility", "SetTextI18n")
-    private fun show(settings: InputSettings) {
+    private fun show(settings: InputSettings, minimizedCount: Int) {
         val wm = windowManager ?: return
         val density = context.resources.displayMetrics.density
         val sizePx = (settings.ballSizeDp * density).toInt()
@@ -63,14 +63,17 @@ class SystemOverlayBallController(
         }
 
         val view = TextView(context).apply {
-            text = "IN"
+            text = if (minimizedCount > 0) "ASW $minimizedCount" else "ASW"
             gravity = Gravity.CENTER
-            textSize = 11f
-            setTextColor(0xFF7FE0C3.toInt())
+            textSize = 10f
+            setTextColor(0xFFFFFFFF.toInt())
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
-                setColor(0xFF0F4C5C.toInt())
-                setStroke((1.5f * density).toInt(), 0x88FFFFFF.toInt())
+                setColor(0xFF0A0D10.toInt())
+                setStroke(
+                    (1.75f * density).toInt(),
+                    if (minimizedCount > 0) 0xFFFEBC2E.toInt() else 0xB8FFFFFF.toInt(),
+                )
             }
             alpha = settings.ballOpacity
         }
@@ -130,7 +133,8 @@ class SystemOverlayBallController(
         }
     }
 
-    private fun updateAppearance(view: TextView, settings: InputSettings) {
+    @SuppressLint("SetTextI18n")
+    private fun updateAppearance(view: TextView, settings: InputSettings, minimizedCount: Int) {
         val wm = windowManager ?: return
         val params = layoutParams ?: return
         val density = context.resources.displayMetrics.density
@@ -138,6 +142,11 @@ class SystemOverlayBallController(
         params.width = sizePx
         params.height = sizePx
         view.alpha = settings.ballOpacity
+        view.text = if (minimizedCount > 0) "ASW $minimizedCount" else "ASW"
+        (view.background as? GradientDrawable)?.setStroke(
+            (1.75f * density).toInt(),
+            if (minimizedCount > 0) 0xFFFEBC2E.toInt() else 0xB8FFFFFF.toInt(),
+        )
         runCatching { wm.updateViewLayout(view, params) }
     }
 

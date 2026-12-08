@@ -15,7 +15,7 @@ sealed interface PinShortcutResult {
     data class Failed(val reason: String) : PinShortcutResult
 }
 
-/** Creates supported Android home-screen shortcuts that open WinDroid and launch a Windows app profile. */
+/** Creates supported Android home-screen shortcuts that open ASW and launch a Windows app profile. */
 object ShortcutHelper {
     const val ACTION_LAUNCH_SHORTCUT = "io.github.irulune.windroid.action.LAUNCH_PROFILE"
     const val EXTRA_PROFILE_ID = "profile_id"
@@ -32,9 +32,9 @@ object ShortcutHelper {
             return PinShortcutResult.UnsupportedByLauncher
         }
         return runCatching {
-            val shortcut = ShortcutInfoCompat.Builder(context, "windroid-app-${profile.id}")
+            val shortcut = ShortcutInfoCompat.Builder(context, "asw-app-${profile.id}")
                 .setShortLabel(profile.name.take(24).ifBlank { profile.executable.fileName.take(24) })
-                .setLongLabel("Launch ${profile.name} in WinDroid")
+                .setLongLabel("Launch ${profile.name} in ASW")
                 .setIcon(IconCompat.createWithResource(context, R.mipmap.ic_launcher))
                 .setIntent(createLaunchIntent(context, profile.id))
                 .build()

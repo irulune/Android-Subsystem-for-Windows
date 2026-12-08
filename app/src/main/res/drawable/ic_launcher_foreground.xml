@@ -4,12 +4,40 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- Left monochrome two-pane window perspective -->
     <path
-        android:fillColor="#00000000"
-        android:pathData="M36,32H72A6,6 0 0 1 78,38V70A6,6 0 0 1 72,76H36A6,6 0 0 1 30,70V38A6,6 0 0 1 36,32ZM30,45H78"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="4" />
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M26,33 L51,29 L51,51 L26,51 Z" />
     <path
-        android:fillColor="#FF7FE0C3"
-        android:pathData="M48,51L64,60.5L48,70Z" />
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M26,57 L51,57 L51,79 L26,75 Z" />
+    <!-- Right brushed-silver two-pane window perspective -->
+    <path
+        android:fillColor="#FFB8C2CC"
+        android:pathData="M57,28 L82,24 L82,51 L57,51 Z" />
+    <path
+        android:fillColor="#FFB8C2CC"
+        android:pathData="M57,57 L82,57 L82,84 L57,80 Z" />
+    <!-- Central monochrome circuit bridge channel -->
+    <path
+        android:fillColor="#FF0A0D10"
+        android:pathData="M26,51.5 H82 V56.5 H26 Z" />
+    <path
+        android:fillColor="#FF0A0D10"
+        android:pathData="M51,28 H57 V80 H51 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M43,54 m-6.5,0 a6.5,6.5 0 1,0 13,0 a6.5,6.5 0 1,0 -13,0" />
+    <path
+        android:fillColor="#FFB8C2CC"
+        android:pathData="M65,54 m-6.5,0 a6.5,6.5 0 1,0 13,0 a6.5,6.5 0 1,0 -13,0" />
+    <path
+        android:fillColor="#FF0A0D10"
+        android:pathData="M43,54 m-2.6,0 a2.6,2.6 0 1,0 5.2,0 a2.6,2.6 0 1,0 -5.2,0" />
+    <path
+        android:fillColor="#FF0A0D10"
+        android:pathData="M65,54 m-2.6,0 a2.6,2.6 0 1,0 5.2,0 a2.6,2.6 0 1,0 -5.2,0" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M43,52.5 H65 V55.5 H43 Z" />
 </vector>

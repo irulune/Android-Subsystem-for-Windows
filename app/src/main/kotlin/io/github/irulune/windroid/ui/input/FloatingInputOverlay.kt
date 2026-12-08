@@ -2,9 +2,11 @@ package io.github.irulune.windroid.ui.input
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.BitmapFactory
 import android.provider.Settings
-import androidx.core.net.toUri
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -48,23 +51,32 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.net.toUri
 import io.github.irulune.windroid.core.input.InputDispatcher
 import io.github.irulune.windroid.core.input.InputSettings
+import io.github.irulune.windroid.core.window.ManagedAppWindow
+import io.github.irulune.windroid.ui.theme.TrafficMinYellow
+import io.github.irulune.windroid.ui.theme.WinDroidAmber
 import io.github.irulune.windroid.ui.theme.WinDroidMint
 import io.github.irulune.windroid.ui.theme.WinDroidSlate
 import io.github.irulune.windroid.ui.theme.WinDroidTeal
+import java.io.File
 import kotlin.math.roundToInt
 
 enum class FloatingInputTab(val label: String) {
     MENU("Controls"),
+    APPS("Apps"),
     KEYBOARD("Keyboard"),
     TRACKPAD("Trackpad"),
     SPECIAL("Special"),
@@ -72,14 +84,19 @@ enum class FloatingInputTab(val label: String) {
 }
 
 /**
- * Translucent, draggable, resizable floating input ball and compact control panel.
- * Appears automatically when no physical keyboard+mouse are connected (configurable).
+ * Translucent, draggable, resizable ASW floating input ball and compact control panel.
+ * Hosts virtual keyboard, trackpad, special keys, settings, AND minimized/running windows.
  */
 @Composable
 fun FloatingInputOverlay(
     dispatcher: InputDispatcher,
     onPersistSettings: (InputSettings) -> Unit,
     modifier: Modifier = Modifier,
+    windows: List<ManagedAppWindow> = emptyList(),
+    onRestoreOrFocusWindow: (String) -> Unit = {},
+    onMinimizeWindow: (String) -> Unit = {},
+    onCloseWindow: (String) -> Unit = {},
+    resolveIconFile: (String?) -> File? = { null },
 ) {
     val settings by dispatcher.settings.collectAsState()
     val visible by dispatcher.isFloatingBallVisible.collectAsState()
@@ -87,6 +104,11 @@ fun FloatingInputOverlay(
     val modifiers by dispatcher.modifierState.collectAsState()
     var panelOpen by remember { mutableStateOf(false) }
     var activeTab by remember { mutableStateOf(FloatingInputTab.MENU) }
+
+    val aliveWindows = remember(windows) { windows.filter { it.isAlive } }
+    val minimizedWindows = remember(aliveWindows) { aliveWindows.filter { it.isMinimized } }
+    val showBallBecauseMinimized = settings.floatingBallEnabled && !manuallyHidden && minimizedWindows.isNotEmpty()
+    val effectiveBallVisible = visible || showBallBecauseMinimized
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val density = LocalDensity.current
@@ -114,7 +136,16 @@ fun FloatingInputOverlay(
                     dispatcher = dispatcher,
                     settings = settings,
                     activeTab = activeTab,
+                    aliveWindows = aliveWindows,
+                    minimizedCount = minimizedWindows.size,
                     onTabSelected = { activeTab = it },
+                    onRestoreOrFocusWindow = { id ->
+                        panelOpen = false
+                        onRestoreOrFocusWindow(id)
+                    },
+                    onMinimizeWindow = onMinimizeWindow,
+                    onCloseWindow = onCloseWindow,
+                    resolveIconFile = resolveIconFile,
                     onHideBall = {
                         panelOpen = false
                         dispatcher.setBallManuallyHidden(true)
@@ -126,16 +157,10 @@ fun FloatingInputOverlay(
                     },
                 )
             }
-        } else if (visible) {
-            Surface(
-                onClick = {
-                    activeTab = FloatingInputTab.MENU
-                    panelOpen = true
-                },
+        } else if (effectiveBallVisible) {
+            Box(
                 modifier = Modifier
                     .offset { IntOffset(dragX.roundToInt(), dragY.roundToInt()) }
-                    .size(settings.ballSizeDp.dp)
-                    .alpha(settings.ballOpacity)
                     .pointerInput(usableW, usableH) {
                         detectDragGestures(
                             onDragEnd = {
@@ -150,36 +175,76 @@ fun FloatingInputOverlay(
                             dragY = (dragY + dragAmount.y).coerceIn(0f, usableH)
                         }
                     },
-                shape = CircleShape,
-                color = WinDroidTeal,
-                contentColor = WinDroidMint,
-                border = BorderStroke(
-                    width = if (modifiers.anyActive) 2.dp else 1.5.dp,
-                    color = if (modifiers.anyActive) WinDroidMint else Color.White.copy(alpha = 0.45f),
-                ),
-                shadowElevation = 6.dp,
             ) {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                    Text(
-                        text = if (modifiers.anyActive) "MOD" else "IN",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
+                Surface(
+                    onClick = {
+                        activeTab = if (minimizedWindows.isNotEmpty() && !visible) {
+                            FloatingInputTab.APPS
+                        } else {
+                            FloatingInputTab.MENU
+                        }
+                        panelOpen = true
+                    },
+                    modifier = Modifier
+                        .size(settings.ballSizeDp.dp)
+                        .alpha(settings.ballOpacity),
+                    shape = CircleShape,
+                    color = WinDroidTeal,
+                    contentColor = WinDroidMint,
+                    border = BorderStroke(
+                        width = if (modifiers.anyActive || minimizedWindows.isNotEmpty()) 2.dp else 1.5.dp,
+                        color = when {
+                            minimizedWindows.isNotEmpty() -> TrafficMinYellow
+                            modifiers.anyActive -> Color.White
+                            else -> Color.White.copy(alpha = 0.45f)
+                        },
+                    ),
+                    shadowElevation = 6.dp,
+                ) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                        Text(
+                            text = if (modifiers.anyActive) "MOD" else "ASW",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+
+                if (minimizedWindows.isNotEmpty()) {
+                    Surface(
+                        shape = CircleShape,
+                        color = TrafficMinYellow,
+                        contentColor = Color.Black,
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .size(18.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = minimizedWindows.size.coerceAtMost(9).toString(),
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    }
                 }
             }
         } else if (manuallyHidden && settings.floatingBallEnabled) {
-            // Subtle edge pill so the user can always reopen the floating ball without hunting in menus.
             Surface(
                 onClick = { dispatcher.setBallManuallyHidden(false) },
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(10.dp),
                 shape = RoundedCornerShape(16.dp),
-                color = WinDroidSlate.copy(alpha = 0.72f),
-                border = BorderStroke(1.dp, WinDroidMint.copy(alpha = 0.4f)),
+                color = WinDroidSlate.copy(alpha = 0.78f),
+                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.35f)),
             ) {
                 Text(
-                    text = "Show Input Ball",
+                    text = if (minimizedWindows.isNotEmpty()) {
+                        "Show ASW Ball (${minimizedWindows.size} minimized)"
+                    } else {
+                        "Show ASW Ball"
+                    },
                     color = WinDroidMint,
                     fontSize = 11.sp,
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
@@ -194,7 +259,13 @@ private fun FloatingControlPanel(
     dispatcher: InputDispatcher,
     settings: InputSettings,
     activeTab: FloatingInputTab,
+    aliveWindows: List<ManagedAppWindow>,
+    minimizedCount: Int,
     onTabSelected: (FloatingInputTab) -> Unit,
+    onRestoreOrFocusWindow: (String) -> Unit,
+    onMinimizeWindow: (String) -> Unit,
+    onCloseWindow: (String) -> Unit,
+    resolveIconFile: (String?) -> File?,
     onHideBall: () -> Unit,
     onClosePanel: () -> Unit,
     onUpdateSettings: ((InputSettings) -> InputSettings) -> Unit,
@@ -202,11 +273,11 @@ private fun FloatingControlPanel(
     val context = LocalContext.current
     Surface(
         modifier = Modifier
-            .widthIn(max = 560.dp)
+            .widthIn(max = 580.dp)
             .fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
-        color = WinDroidSlate.copy(alpha = 0.94f),
-        border = BorderStroke(1.dp, WinDroidMint.copy(alpha = 0.35f)),
+        color = WinDroidSlate.copy(alpha = 0.95f),
+        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.25f)),
         shadowElevation = 10.dp,
     ) {
         Column(
@@ -219,7 +290,7 @@ private fun FloatingControlPanel(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "WinDroid Input • ${activeTab.label}",
+                    text = "ASW Input & Windows • ${activeTab.label}",
                     style = MaterialTheme.typography.titleSmall,
                     color = WinDroidMint,
                     fontWeight = FontWeight.SemiBold,
@@ -243,18 +314,24 @@ private fun FloatingControlPanel(
             if (activeTab != FloatingInputTab.MENU) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     listOf(
+                        FloatingInputTab.APPS,
                         FloatingInputTab.KEYBOARD,
                         FloatingInputTab.TRACKPAD,
                         FloatingInputTab.SPECIAL,
                         FloatingInputTab.SETTINGS,
                     ).forEach { tab ->
+                        val chipLabel = if (tab == FloatingInputTab.APPS && minimizedCount > 0) {
+                            "Apps($minimizedCount)"
+                        } else {
+                            tab.label
+                        }
                         FilterChip(
                             selected = activeTab == tab,
                             onClick = { onTabSelected(tab) },
-                            label = { Text(tab.label, fontSize = 11.sp) },
+                            label = { Text(chipLabel, fontSize = 10.sp, maxLines = 1) },
                             modifier = Modifier.weight(1f),
                         )
                     }
@@ -266,6 +343,15 @@ private fun FloatingControlPanel(
             when (activeTab) {
                 FloatingInputTab.MENU -> {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = { onTabSelected(FloatingInputTab.APPS) },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(
+                                "Running & Minimized Apps (${minimizedCount} minimized • ${aliveWindows.size} open)",
+                                color = if (minimizedCount > 0) TrafficMinYellow else WinDroidMint,
+                            )
+                        }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -303,6 +389,14 @@ private fun FloatingControlPanel(
                     }
                 }
 
+                FloatingInputTab.APPS -> MinimizedAndRunningAppsPanel(
+                    aliveWindows = aliveWindows,
+                    onRestoreOrFocus = onRestoreOrFocusWindow,
+                    onMinimize = onMinimizeWindow,
+                    onCloseWindow = onCloseWindow,
+                    resolveIconFile = resolveIconFile,
+                )
+
                 FloatingInputTab.KEYBOARD -> VirtualKeyboardPanel(dispatcher = dispatcher)
 
                 FloatingInputTab.TRACKPAD -> VirtualTrackpadPanel(
@@ -320,6 +414,118 @@ private fun FloatingControlPanel(
                     onUpdateSettings = onUpdateSettings,
                     onHideBall = onHideBall,
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MinimizedAndRunningAppsPanel(
+    aliveWindows: List<ManagedAppWindow>,
+    onRestoreOrFocus: (String) -> Unit,
+    onMinimize: (String) -> Unit,
+    onCloseWindow: (String) -> Unit,
+    resolveIconFile: (String?) -> File?,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(max = 260.dp)
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (aliveWindows.isEmpty()) {
+            Text(
+                text = "No active or minimized application windows. Launch a Windows app from your Library to see it here.",
+                color = Color.White.copy(alpha = 0.72f),
+                style = MaterialTheme.typography.bodySmall,
+            )
+            return@Column
+        }
+
+        val sorted = aliveWindows.sortedWith(compareByDescending<ManagedAppWindow> { it.isMinimized }.thenByDescending { it.zOrder })
+        sorted.forEach { win ->
+            val iconFile = resolveIconFile(win.iconRelativePath)
+            val iconBitmap = remember(iconFile?.absolutePath) {
+                iconFile?.let { f -> runCatching { BitmapFactory.decodeFile(f.absolutePath)?.asImageBitmap() }.getOrNull() }
+            }
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = Color(0xFF1D242C),
+                border = BorderStroke(
+                    1.dp,
+                    if (win.isMinimized) TrafficMinYellow.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.14f),
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (iconBitmap != null) {
+                        Image(
+                            bitmap = iconBitmap,
+                            contentDescription = null,
+                            modifier = Modifier
+                                .size(28.dp)
+                                .clip(RoundedCornerShape(6.dp)),
+                        )
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(Color.White.copy(alpha = 0.14f)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = win.title.take(2).uppercase(),
+                                color = Color.White,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    }
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = win.title,
+                            color = Color.White,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = if (win.isMinimized) "Minimized • State preserved" else "${win.processState.label} • Window open",
+                            color = if (win.isMinimized) TrafficMinYellow else WinDroidAmber,
+                            fontSize = 10.sp,
+                        )
+                    }
+
+                    Button(
+                        onClick = { onRestoreOrFocus(win.windowId) },
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                        modifier = Modifier.height(30.dp),
+                    ) {
+                        Text(if (win.isMinimized) "Restore" else "Focus", fontSize = 11.sp)
+                    }
+
+                    if (!win.isMinimized) {
+                        OutlinedButton(
+                            onClick = { onMinimize(win.windowId) },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                            modifier = Modifier.height(30.dp),
+                        ) {
+                            Text("Min", fontSize = 11.sp)
+                        }
+                    }
+
+                    IconButton(onClick = { onCloseWindow(win.windowId) }, modifier = Modifier.size(28.dp)) {
+                        Icon(Icons.Default.Close, contentDescription = "Close ${win.title}", tint = Color(0xFFFF7A73))
+                    }
+                }
             }
         }
     }
