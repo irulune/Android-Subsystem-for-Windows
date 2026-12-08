@@ -6,7 +6,12 @@ plugins {
 
 android {
     namespace = "io.github.irulune.windroid"
-    compileSdk = 37
+    // Compose 1.13.x requires compileSdk 37.1 or newer (CI failure at checkDebugAarMetadata).
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "io.github.irulune.windroid"

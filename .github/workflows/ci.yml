@@ -16,7 +16,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
       - uses: gradle/actions/wrapper-validation@v6
@@ -25,8 +25,18 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: gradle
+      # --continue: a failing test run must not hide lint or compile problems.
       - name: Test, lint and build
-        run: ./gradlew :core:test :app:lintDebug :app:assembleDebug --stacktrace
+        run: ./gradlew :core:test :app:lintDebug :app:assembleDebug --continue --stacktrace
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: windroid-reports
+          path: |
+            core/build/reports/tests/test
+            app/build/reports
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v7
         with:
           name: windroid-debug-apk
