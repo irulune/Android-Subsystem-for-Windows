@@ -41,6 +41,7 @@
 ### 2.4 Branding & Professional Website (`docs/`)
 - Generated monochrome obsidian emblem (`docs/assets/asw-monochrome.jpg` + `ic_launcher_foreground.xml`).
 - Built responsive GitHub-Pages-ready site (`docs/index.html`, `docs/styles.css`, `docs/app.js`) with dark/light toggle and interactive draggable/minimizable window & floating-ball preview.
+- Added `.github/workflows/pages.yml` to launch the site on GitHub Pages (PRs: build + local-reference check; `main` and manual runs: deploy via `actions/deploy-pages@v5`). **Unverified until the first successful deploy**; the repository's Pages source must be set to **GitHub Actions** once (Settings → Pages).
 
 ---
 

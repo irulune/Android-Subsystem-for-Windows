@@ -2,6 +2,12 @@
 
 All notable repository changes are documented below. Commit hashes refer to `https://github.com/irulune/WinDroid` (`main`).
 
+## Unreleased — Launch the ASW website on GitHub Pages
+
+- Added `.github/workflows/pages.yml`: stages `docs/index.html`, `docs/styles.css`, `docs/app.js`, and `docs/assets/` into `_site/`, checks that every local `src`/`href` in `index.html` resolves, uploads the Pages artifact (`actions/upload-pages-artifact@v5`), and, on `main` and manual runs only, deploys it with `actions/deploy-pages@v5` (least-privilege permissions, serialized deployments).
+- Pull requests that touch the site files run the build and check job only; they never deploy.
+- Requires the one-time repository setting **Settings → Pages → Source: GitHub Actions**. Live deployment is **not yet verified**: it can only be confirmed by the first successful deploy job after merge.
+
 ## `69d42cf` & `ccc1445` & `aca6dd5` — Tablet UI, Settings Crash Fix & Monochrome Brand Asset (CI Run `48061872028` Passed)
 
 - Fixed `Settings` tab crash (`IllegalStateException` from nesting `InputQuickSettingsPanel`'s `verticalScroll` inside `SettingsAndDiagnosticsScreen`'s scrollable `Column`) by introducing `scrollable: Boolean = true`, bounding scrollable quick-settings height inside the floating ball (`300 dp`), guarding `Settings.canDrawOverlays`, and moving runtime provisioning refresh onto `Dispatchers.IO`.
