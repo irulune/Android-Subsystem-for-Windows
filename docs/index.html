@@ -3,73 +3,136 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ASW: Android Subsystem for Windows</title>
-<meta name="description" content="ASW is an open-source Android app that aims to run individual Windows .exe and .msi programs with Wine and Box64, one window at a time. Early stage, with an honest status page.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230c73e9'/%3E%3Ctext x='16' y='23' font-size='20' font-family='sans-serif' font-weight='900' text-anchor='middle' fill='white'%3EA%3C/text%3E%3C/svg%3E">
+<title>WinDroid (ASW): Windows apps on Android, one window each</title>
+<meta name="description" content="WinDroid (ASW, Android Subsystem for Windows) is an open-source Android app that aims to run individual Windows .exe and .msi programs with Wine and Box64, one window per app. Early stage, with an honest status page.">
+<meta name="theme-color" content="#0b5cff">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 15' shape-rendering='crispEdges'%3E%3Crect width='15' height='15' fill='%230b5cff'/%3E%3Cpath fill='white' transform='translate(1 4)' d='M2 0h1v1H2zM10 0h1v1h-1zM3 1h1v1H3zM9 1h1v1H9zM2 2h9v1H2zM1 3h11v1H1zM1 4h2v1H1zM4 4h5v1H4zM10 4h2v1h-2zM1 5h11v1H1zM1 6h11v1H1z'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
+<noscript><style>.desk{display:none}</style></noscript>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="px" viewBox="0 0 13 7"><path d="M2 0h1v1H2zM10 0h1v1h-1zM3 1h1v1H3zM9 1h1v1H9zM2 2h9v1H2zM1 3h11v1H1zM1 4h2v1H1zM4 4h5v1H4zM10 4h2v1h-2zM1 5h11v1H1zM1 6h11v1H1z"/></symbol></svg>
+<a class="skip" href="#top">Skip to content</a>
 <header class="bar">
-  <a class="brand" href="#top"><span class="mark">A</span>ASW</a>
-  <div class="bar-actions">
-    <button id="theme" class="btn" type="button">Dark mode</button>
-    <a class="btn primary" href="https://github.com/irulune/WinDroid">GitHub</a>
-  </div>
+  <a class="brand" href="#top"><span class="mark"><svg viewBox="0 0 13 7" aria-hidden="true"><use href="#px"/></svg></span>WinDroid <small>ASW</small></a>
+  <nav aria-label="Primary">
+    <a class="hs" href="#demo">How it works</a><a class="hs" href="#stack">Architecture</a><a class="hs" href="#status">Status</a>
+    <a href="https://github.com/irulune/Android-Subsystem-for-Windows">GitHub</a>
+    <button id="theme" type="button">Dark</button>
+  </nav>
 </header>
 <main id="top">
-  <section class="desk" aria-label="Interactive window manager preview">
-    <div class="desk-bar">
-      <span id="stat" aria-live="polite">3 open / 0 in the ball</span>
-      <button id="reset" class="btn small" type="button">Reset windows</button>
-    </div>
-    <div class="area" id="area">
-      <h1 class="wall">Windows apps,<br>one window at a time.</h1>
-      <div class="win rs" data-id="np"><div class="tb"><span class="t">Notepad++ (simulated)</span></div><div class="wb"><p class="mono">prefix: isolated, per app</p><p>Not real. No Windows code runs on this page. The window manager is real, though: drag me by the title, resize me from the corner, send me to the ball.</p></div></div>
-      <div class="win" data-id="sz"><div class="tb"><span class="t">7-Zip (simulated)</span></div><div class="wb"><p>Green dot maximizes. Yellow dot tucks me into the ASW ball. Red dot closes me. Tap the ball to bring me back.</p></div></div>
-      <div class="win" data-id="rd"><div class="tb"><span class="t">README.txt</span></div><div class="wb"><p>The honest bit: the Windows runtime is not on a device yet. We would rather say so than fake it.</p></div></div>
-      <button class="ball" id="ball" type="button" aria-label="Open the ASW ball panel">ASW<b id="bc" hidden>0</b></button>
-      <div class="panel" id="panel" hidden>
-        <div class="ph"><span>Windows in this demo</span><button id="pc" class="btn small" type="button">Close</button></div>
-        <div id="list"></div>
+<section class="hero">
+  <h1><span>Windows apps on Android.</span> <em>One window each.</em></h1>
+  <p class="sub">WinDroid (ASW, Android Subsystem for Windows) is an open-source Android app that installs one Windows <code>.exe</code> or <code>.msi</code> into its own Wine prefix and opens it in its own window. It runs programs, not a whole PC.</p>
+  <div class="cta"><a class="go" href="https://github.com/irulune/Android-Subsystem-for-Windows">Explore WinDroid on GitHub <span aria-hidden="true">→</span></a><a class="txt" href="#status">See what is verified</a></div>
+  <p class="early mono">Early stage: the runtime binaries are not bundled yet, and nothing has been tested on a physical device.</p>
+  <dl class="facts">
+    <div><dt>Wine + Box64</dt><dd>Windows programs on ARM64 Android.</dd></div>
+    <div><dt>Mid-range first</dt><dd>A 6 GB MediaTek phone is the reference device. No Adreno assumptions.</dd></div>
+    <div><dt>Honest by rule</dt><dd>Nothing is marked working until it has run on real hardware.</dd></div>
+  </dl>
+</section>
+
+<section class="stage" id="demo" aria-labelledby="demo-h">
+  <div class="sprite" aria-hidden="true"><svg viewBox="0 0 13 7"><use href="#px"/></svg></div>
+  <h2 id="demo-h">How it works: one installer, five steps.</h2>
+  <p class="lede">Follow a Windows installer from file to window. Each step is tagged with what exists in the code and what has been verified. The desk is a simulation, not a Windows runtime.</p>
+  <div class="demo">
+    <ol class="steps" id="steps">
+      <li class="on"><button type="button" aria-current="step"><b>1</b>Import</button><p>Pick a <code>.exe</code> or <code>.msi</code>. ASW copies it into app-private storage, checks free space and flags duplicates by name and SHA-256.</p><span class="tag t-ok">Implemented, unit-tested</span></li>
+      <li><button type="button"><b>2</b>Inspect and confirm</button><p>ASW reads the file headers: PE or PE32+, x86, x64 or ARM64, GUI or console, .NET, and known installer types. Nothing runs until you confirm.</p><span class="tag t-ok">Implemented, unit-tested</span></li>
+      <li><button type="button"><b>3</b>Isolated prefix</button><p>The app gets its own Wine prefix with an ownership marker. Sharing is opt-in, and uninstalling one app never touches another.</p><span class="tag t-ok">Implemented, unit-tested</span></li>
+      <li><button type="button"><b>4</b>Prepare the runtime</button><p>A provisioning plan picks Wine WoW64, Box64, Mesa and an X11 bridge for the device and checks imported packages (SHA-256, Zip-Slip, ELF aarch64). The binaries are not bundled yet, so launch stops with RuntimeUnavailable.</p><span class="tag t-no">Core ready, binaries not bundled</span></li>
+      <li><button type="button"><b>5</b>Launch in its own window</button><p>The program gets its own window. Drag it, resize it, minimize it into the ASW ball and bring it back. The app implements this and CI compiles it, but it has not run on a device.</p><span class="tag t-dev">Implemented, unverified on a device</span></li>
+    </ol>
+    <div class="desk">
+      <div class="desk-bar"><span id="stat" aria-live="polite">2 open / 0 in the ball</span><span>Simulation</span><button id="reset" class="mini" type="button">Reset</button></div>
+      <div class="area" id="area">
+        <div class="win" data-id="wz"><div class="tb"><span class="t">ASW / Import</span></div><div class="wb" id="wzb"></div></div>
+        <div class="win" data-id="app"><div class="tb"><span class="t">example-app (illustrative)</span></div><div class="wb"><p>Placeholder window. A real launch needs the Wine, Box64, Mesa and X11 runtime, which is not bundled yet.</p><div class="lines"><i></i><i></i><i></i></div></div></div>
+        <div class="win" data-id="note"><div class="tb"><span class="t">README.txt</span></div><div class="wb"><p>Nothing on this page runs Windows code. Dragging, resizing and the ball re-create ASW's window manager in the browser. The app's own version is unit-tested but not yet verified on a device.</p></div></div>
+        <button class="ball" id="ball" type="button" aria-label="Open the ASW ball panel">ASW<b id="bc" hidden>0</b></button>
+        <div class="panel" id="panel" hidden>
+          <div class="ph"><span>Windows in this demo</span><button id="pc" class="mini" type="button">Close</button></div>
+          <div id="list"></div>
+        </div>
       </div>
     </div>
-  </section>
+  </div>
+  <ul class="legend">
+    <li><span class="tag t-ok">Implemented, unit-tested</span> JVM tests run in CI.</li>
+    <li><span class="tag t-dev">Implemented, unverified on a device</span> Compiled and linted in CI.</li>
+    <li><span class="tag t-no">Not bundled</span> Still to do.</li>
+  </ul>
+</section>
 
-  <section class="intro">
-    <p class="lead">ASW (Android Subsystem for Windows) is an open-source Android app for running individual Windows programs, not a whole desktop. It installs .exe and .msi files into their own Wine prefixes and gives each program its own window. Wine and Box64 do the heavy lifting on ARM64, and graphics choices are checked against the real GPU, so MediaTek and Mali phones are not an afterthought.</p>
-    <div class="cta">
-      <a class="btn primary" href="https://github.com/irulune/WinDroid">View the code</a>
-      <a class="btn" href="#status">Read the honest status</a>
-    </div>
-  </section>
+<section class="light" id="features">
+  <h2>What is in the app today.</h2>
+  <div class="cells">
+    <article><h3>Honest compatibility</h3><p>A compatibility assessor weighs CPU and ABI, Vulkan and OpenGL ES, .NET needs and RAM pressure before it promises anything.</p></article>
+    <article><h3>Graphics that adapt</h3><p>Real Vulkan and texture-compression probes decide whether DXVK is allowed. WineD3D on Vulkan or OpenGL ES stays as the safe fallback.</p></article>
+    <article><h3>Memory aware</h3><p>A RAM thermometer tracks headroom on a 6 GB device from normal to critical and reacts to Android memory trims. It never allocates fake memory.</p></article>
+    <article><h3>One input pipeline</h3><p>Physical keyboard and mouse, the on-screen keyboard, the trackpad and special keys feed one dispatcher with X11 keysyms and Win32 key codes.</p></article>
+    <article><h3>Phones and tablets</h3><p>Bottom navigation on phones, a navigation rail from 600 dp, and a library and details split view from 840 dp.</p></article>
+    <article><h3>Home-screen shortcuts</h3><p>Pin one Windows app. ASW checks that the app and its executable still exist before it launches.</p></article>
+  </div>
+</section>
 
-  <section class="wrap">
-    <h2>How it works</h2>
-    <div class="grid">
-      <article class="card"><span class="num">1</span><h3>Install</h3><p>Pick an .exe or .msi. ASW shows what it found and asks before anything runs.</p></article>
-      <article class="card"><span class="num">2</span><h3>Isolate</h3><p>Each app gets its own Wine prefix. Removing one app never touches another.</p></article>
-      <article class="card"><span class="num">3</span><h3>Switch</h3><p>Minimize windows into the ASW ball and bring them back without closing them.</p></article>
-    </div>
-  </section>
+<section class="dark" id="stack">
+  <h2>Four layers. The top two are built.</h2>
+  <ol class="stack">
+    <li class="on"><b>ASW app</b><span>Compose UI, window cards, the floating ball, the input bridge and hardware probes.</span><i>Compiled and linted</i></li>
+    <li class="on"><b>Core engine</b><span>Pure Kotlin/JVM: PE inspection, prefixes, window manager, runtime lifecycle, RAM and graphics advisors.</span><i>43 unit tests in CI</i></li>
+    <li class="off"><b>Wine + Box64</b><span>Wine WoW64 runs the Windows program. Box64 runs x86-64 code on ARM64.</span><i>Not bundled</i></li>
+    <li class="off"><b>Mesa + X11 bridge</b><span>Graphics through Mesa and GL, with DXVK only where the GPU supports it, shown on an Android surface.</span><i>Not bundled</i></li>
+  </ol>
+</section>
 
-  <section class="wrap" id="status">
-    <h2>Honest status</h2>
-    <div class="grid">
-      <article class="card"><h3><span class="tag ok">Checked in CI</span></h3>
-        <ul><li>43 JVM unit tests for the core logic: installers, prefixes, window manager, input, RAM and runtime setup.</li><li>Android lint passes with errors enforced.</li><li>The debug APK builds.</li></ul></article>
-      <article class="card"><h3><span class="tag">Not done yet</span></h3>
-        <ul><li>Wine, Box64, Mesa and the display bridge are not bundled. You import them as .zip files.</li><li>Nothing has been tested on a physical device.</li><li>No Windows app is marked as working.</li></ul></article>
-    </div>
-  </section>
+<section class="soft" id="limits">
+  <h2>Compatibility and limits.</h2>
+  <div class="split">
+    <div class="big"><strong>0</strong><span>Windows apps confirmed working</span><p>Of 16 catalogued programs, 2 are marked unsupported (Visual Studio, OBS Studio) and 14 are not tested.</p></div>
+    <ul class="lim">
+      <li><b>Not a Windows desktop.</b> No Explorer clone and no full Windows. One program per window.</li>
+      <li><b>ARM64 Android only.</b> Android 8.0 or newer. The reference device is a 6 GB MediaTek phone.</li>
+      <li><b>Pinned to targetSdk 28</b> so native code can run from app-private storage (W^X). See ADR 0001.</li>
+      <li><b>x86 and x64 programs run through Box64 emulation,</b> so speed depends on the device and is unmeasured so far.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="dark" id="status">
+  <h2>Development status.</h2>
+  <div class="cols">
+    <div><h3><span class="tag t-ok">Verified in CI</span></h3><ul><li>43 JVM unit tests in the core, 0 failures</li><li>Android lint passes with 0 issues</li><li>The debug APK builds, about 15 MB</li></ul></div>
+    <div><h3><span class="tag t-dev">Built, not run on a device</span></h3><ul><li>Window cards and the floating ball</li><li>Tablet layouts and the Settings tab</li><li>Input bridge, GPU, Vulkan and thermal probes</li></ul></div>
+    <div><h3><span class="tag t-no">Not done</span></h3><ul><li>Bundled Wine, Box64, Mesa and X11 archives</li><li>Any test on a physical Android device</li><li>Tests in the app module, which has none</li></ul></div>
+  </div>
+  <p class="src mono">Source of truth: <a href="https://github.com/irulune/Android-Subsystem-for-Windows/blob/main/PROJECT_STATUS.md">PROJECT_STATUS.md</a>. Last verified build on record: commit 69d42cf, <a href="https://github.com/irulune/Android-Subsystem-for-Windows/actions/runs/48061872028">CI run 48061872028</a>.</p>
+</section>
+
+<section class="blue" id="contribute">
+  <h2>The most useful contribution: run it on a real phone.</h2>
+  <ol class="asks">
+    <li>Build the app from source and run it on an ARM64 Android device. Report what happens.</li>
+    <li>Provide verified ARM64 archives for Wine, Box64, Mesa and X11. The contract is in <a href="https://github.com/irulune/Android-Subsystem-for-Windows/blob/main/docs/RUNTIME_INTEGRATION.md">RUNTIME_INTEGRATION.md</a>.</li>
+    <li>Add tests to the app module.</li>
+  </ol>
+  <a class="go inv" href="https://github.com/irulune/Android-Subsystem-for-Windows">Explore WinDroid on GitHub <span aria-hidden="true">→</span></a>
+  <p class="note mono">Before a pull request, read <a href="https://github.com/irulune/Android-Subsystem-for-Windows/blob/main/AGENTS.md">AGENTS.md</a>. CI runs <code>./gradlew :core:test :app:lintDebug :app:assembleDebug</code>. Never fabricate telemetry or test results.</p>
+</section>
 </main>
 <footer>
-  <div><strong>ASW</strong> / Android Subsystem for Windows. GPL-3.0.</div>
-  <nav class="links">
-    <a href="https://github.com/irulune/WinDroid/blob/main/PROJECT_STATUS.md">Status</a>
-    <a href="https://github.com/irulune/WinDroid/blob/main/HANDOFF.md">Handoff</a>
-    <a href="https://github.com/irulune/WinDroid/blob/main/docs/RUNTIME_INTEGRATION.md">Runtime notes</a>
+  <a class="brand" href="#top"><span class="mark"><svg viewBox="0 0 13 7" aria-hidden="true"><use href="#px"/></svg></span>WinDroid <small>ASW</small></a>
+  <p>Android Subsystem for Windows. Open source, GPL-3.0.</p>
+  <nav aria-label="Project links">
+    <a href="https://github.com/irulune/Android-Subsystem-for-Windows">Repository</a>
+    <a href="https://github.com/irulune/Android-Subsystem-for-Windows/blob/main/PROJECT_STATUS.md">Status</a>
+    <a href="https://github.com/irulune/Android-Subsystem-for-Windows/blob/main/HANDOFF.md">Handoff</a>
+    <a href="https://github.com/irulune/Android-Subsystem-for-Windows/blob/main/CHANGELOG.md">Changelog</a>
+    <a href="https://github.com/irulune/Android-Subsystem-for-Windows/blob/main/docs/RUNTIME_INTEGRATION.md">Runtime notes</a>
   </nav>
-  <p class="pal"><span class="sw s1"></span><span class="sw s2"></span><span class="sw s3"></span> One main color. Accent: hue rotated -137.5 degrees. Supporting color: saturation cut by 61.8%.</p>
 </footer>
 <script src="app.js"></script>
 </body>
