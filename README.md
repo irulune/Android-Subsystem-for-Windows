@@ -30,7 +30,7 @@ ASW targets mid-range ARM64 hardware, with **6 GB RAM MediaTek (`aarch64`)** dev
   - **Home-Screen Shortcuts (`ShortcutHelper`)**: Pins individual Windows app profiles via `ShortcutManagerCompat` and surfaces clear diagnostic dialogs if a pinned app or its executable was removed.
 
 - **Project Website & Branding ([`docs/`](docs/))**:
-  - Responsive GitHub-Pages-ready ASW site (`docs/index.html`, `docs/styles.css`, `docs/app.js`) with monochrome obsidian branding (`docs/assets/asw-monochrome.jpg`) and an interactive draggable/minimizable window & floating-ball preview.
+  - Responsive GitHub-Pages-ready ASW site (`docs/index.html`, `docs/styles.css`, `docs/app.js`) with a blue, near-black and white identity and an interactive draggable, resizable and minimizable window and floating-ball simulation (labelled as a simulation; no Windows code runs on the page). The monochrome emblem stays in `docs/assets/asw-monochrome.jpg`.
   - Launched on GitHub Pages by [`.github/workflows/pages.yml`](.github/workflows/pages.yml): pull requests build and check the site, and pushes to `main` that touch the site files deploy it. Only `docs/index.html`, `docs/styles.css`, `docs/app.js`, and `docs/assets/` are published; the Markdown docs stay in the repository. One-time setup: **Settings → Pages → Build and deployment → Source: GitHub Actions**. The live URL is shown on the workflow's deploy job (expected: <https://irulune.github.io/WinDroid/>).
 
 ---

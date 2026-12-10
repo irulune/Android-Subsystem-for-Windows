@@ -39,6 +39,7 @@
   - Centered `840 dp` max-width settings layout on tablets.
 
 ### 2.4 Branding & Professional Website (`docs/`)
+- Website redesign (proposed in a PR from `site/windroid-redesign`, not merged): one primary call to action, blue / near-black / white identity with dark mode, a pixel-art droid, and a five-step installer walkthrough whose tags mirror `PROJECT_STATUS.md`. The window desk is explicitly a browser simulation; no Windows code runs on the page. It goes live only through the Pages workflow after a merge to `main`.
 - Generated monochrome obsidian emblem (`docs/assets/asw-monochrome.jpg` + `ic_launcher_foreground.xml`).
 - Built responsive GitHub-Pages-ready site (`docs/index.html`, `docs/styles.css`, `docs/app.js`) with dark/light toggle and interactive draggable/minimizable window & floating-ball preview.
 - Added `.github/workflows/pages.yml` to launch the site on GitHub Pages (PRs: build + local-reference check; `main` and manual runs: deploy via `actions/deploy-pages@v5`). **Unverified until the first successful deploy**; the repository's Pages source must be set to **GitHub Actions** once (Settings → Pages).
