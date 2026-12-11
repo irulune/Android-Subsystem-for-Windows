@@ -102,6 +102,7 @@ class PrefixExtractor(
 
     private fun isExcluded(inner: List<String>): Boolean {
         val joined = inner.joinToString("/")
+        if (joined.startsWith("share/doc/") && inner.last() == "copyright") return false // keep license notices
         if (excluded.any { joined == it.trimEnd('/') || joined.startsWith(it) }) return true
         return joined.endsWith(".a") || joined.endsWith(".la")
     }

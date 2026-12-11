@@ -1,0 +1,141 @@
+{
+  "schema": 1,
+  "rules": {
+    "archivePrefix": "data/data/com.termux/files/usr",
+    "maxReleaseAgeDays": 180,
+    "maxDownloadBytes": 1500000000,
+    "maxInstalledBytes": 6000000000,
+    "sameVersion": [
+      [
+        "hangover-wine",
+        "hangover-libarm64ecfex",
+        "hangover-libwow64fex",
+        "hangover-wowbox64"
+      ]
+    ],
+    "preferAlternatives": [
+      "vulkan-loader-android"
+    ],
+    "allowedArchitectures": [
+      "aarch64",
+      "all"
+    ]
+  },
+  "sources": [
+    {
+      "id": "termux-main",
+      "kind": "DEBIAN_REPO",
+      "name": "Termux main repository",
+      "tier": "MAINTAINED_ANDROID_BUILD",
+      "trust": "SIGNED_REPOSITORY",
+      "baseUrl": "https://packages.termux.dev/apt/termux-main/",
+      "suite": "stable",
+      "component": "main",
+      "architecture": "aarch64",
+      "keyId": "termux-autobuilds"
+    },
+    {
+      "id": "termux-x11",
+      "kind": "DEBIAN_REPO",
+      "name": "Termux X11 repository",
+      "tier": "MAINTAINED_ANDROID_BUILD",
+      "trust": "SIGNED_REPOSITORY",
+      "baseUrl": "https://packages.termux.dev/apt/termux-x11/",
+      "suite": "x11",
+      "component": "main",
+      "architecture": "aarch64",
+      "keyId": "termux-autobuilds"
+    },
+    {
+      "id": "termux-x11-app",
+      "kind": "GITHUB_RELEASE",
+      "name": "Termux:X11 app (GitHub release)",
+      "tier": "MAINTAINED_ANDROID_BUILD",
+      "trust": "PROVIDER_DIGEST",
+      "repo": "termux/termux-x11",
+      "tag": "nightly",
+      "asset": "termux-x11-default-release.apk"
+    }
+  ],
+  "components": [
+    {
+      "id": "WINE",
+      "title": "Wine (Hangover)",
+      "description": "Windows compatibility layer for ARM64 with built-in x86-64 emulation.",
+      "license": "LGPL-2.1+",
+      "status": "AVAILABLE",
+      "essential": true,
+      "source": "termux-x11",
+      "packages": [
+        "hangover-wine",
+        "hangover-libarm64ecfex",
+        "hangover-libwow64fex"
+      ],
+      "versionFrom": "hangover-wine",
+      "requiredFiles": [
+        "opt/hangover-wine/bin/wine",
+        "opt/hangover-wine/bin/wineserver",
+        "opt/hangover-wine/lib/wine/aarch64-unix/ntdll.so",
+        "opt/hangover-wine/lib/wine/aarch64-windows/libarm64ecfex.dll",
+        "opt/hangover-wine/lib/wine/aarch64-windows/libwow64fex.dll"
+      ]
+    },
+    {
+      "id": "BOX64",
+      "title": "Box64 (wowbox64)",
+      "description": "Runs 32-bit x86 programs inside Wine.",
+      "license": "MIT",
+      "status": "AVAILABLE",
+      "source": "termux-x11",
+      "packages": [
+        "hangover-wowbox64"
+      ],
+      "versionFrom": "hangover-wowbox64",
+      "requiredFiles": [
+        "opt/hangover-wine/lib/wine/aarch64-windows/wowbox64.dll"
+      ]
+    },
+    {
+      "id": "BOX86",
+      "title": "Box86",
+      "description": "32-bit ARM x86 emulator.",
+      "license": "MIT",
+      "status": "NOT_NEEDED",
+      "reason": "32-bit x86 programs run through Wine's WoW64 mode with wowbox64, so Box86 is not downloaded. You can still import it manually."
+    },
+    {
+      "id": "GRAPHICS_DRIVER",
+      "title": "Mesa (software OpenGL)",
+      "description": "OpenGL for Windows programs, drawn by the CPU. Works on every GPU, but slowly.",
+      "license": "MIT",
+      "status": "AVAILABLE",
+      "source": "termux-main",
+      "packages": [
+        "mesa",
+        "vulkan-loader-android"
+      ],
+      "versionFrom": "mesa"
+    },
+    {
+      "id": "DXVK",
+      "title": "DXVK",
+      "description": "Direct3D over Vulkan.",
+      "license": "zlib",
+      "status": "UNAVAILABLE",
+      "reason": "Not integrated yet: it must be installed into each Wine prefix. It also needs Vulkan 1.3 and BC texture compression, which Mali GPUs usually lack."
+    },
+    {
+      "id": "DISPLAY_SERVER",
+      "title": "Termux:X11 display server",
+      "description": "Shows Windows program windows on screen.",
+      "license": "GPL-3.0",
+      "status": "AVAILABLE",
+      "source": "termux-x11",
+      "packages": [
+        "xkeyboard-config"
+      ],
+      "versionFrom": "xkeyboard-config",
+      "apkSource": "termux-x11-app"
+    }
+  ]
+}

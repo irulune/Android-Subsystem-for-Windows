@@ -68,6 +68,8 @@ class PrefixExtractorTest {
             listOf(
                 TestDeb.file(P + "include/foo.h", "h"),
                 TestDeb.file(P + "share/man/man1/x.1", "m"),
+                TestDeb.file(P + "share/doc/pkg/README", "d"),
+                TestDeb.file(P + "share/doc/pkg/copyright", "license"),
                 TestDeb.file(P + "lib/libfoo.a", "a"),
                 TestDeb.file(P + "lib/libfoo.so", "so"),
             ),
@@ -76,7 +78,9 @@ class PrefixExtractorTest {
         assertFalse(File(root, "share/man").exists())
         assertFalse(File(root, "lib/libfoo.a").exists())
         assertTrue(File(root, "lib/libfoo.so").exists())
-        assertEquals(3, report.skipped)
+        assertFalse(File(root, "share/doc/pkg/README").exists())
+        assertEquals("license", File(root, "share/doc/pkg/copyright").readText())
+        assertEquals(4, report.skipped)
     }
 
     @Test fun rejectsPathTraversal() {
