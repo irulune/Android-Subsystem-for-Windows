@@ -214,10 +214,13 @@ class SetupManager(
         if (arch !in release.architectures) throw SetupException("${source.name} does not offer $arch packages")
         val path = "${source.component}/binary-$arch/Packages.gz"
         val entry = release.entry(path) ?: throw SetupException("${source.name}: the signed list does not include $path")
-        val gz = fetchBytes("${base}dists/${source.suite}/$path", entry.size)
-        if (gz.size.toLong() != entry.size || Hashing.sha256(gz) != entry.sha256) {
-            throw SetupException("${source.name}: the package list does not match its signed checksum, so it was discarded")
+        val mismatch = "${source.name}: the package list does not match its signed checksum, so it was discarded"
+        val gz = try {
+            fetchBytes("${base}dists/${source.suite}/$path", entry.size)
+        } catch (e: SetupException) {
+            throw SetupException(mismatch, e) // more data than the signed size is a mismatch too
         }
+        if (gz.size.toLong() != entry.size || Hashing.sha256(gz) != entry.sha256) throw SetupException(mismatch)
         val text = GZIPInputStream(gz.inputStream()).use { readLimited(it, 400L * 1024 * 1024) }
         registry.recordRelease(source.id, date.toString())
         return RepoIndex(source.id, base, PackagesParser.parse(text.toString(Charsets.UTF_8)))
