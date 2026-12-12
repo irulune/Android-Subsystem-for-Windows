@@ -1,5 +1,6 @@
 package io.github.irulune.windroid.core.runtime
 
+import io.github.irulune.windroid.core.deps.registry.DependencyRegistry
 import io.github.irulune.windroid.core.error.WinDroidError
 import io.github.irulune.windroid.core.executable.CpuArch
 import io.github.irulune.windroid.core.hardware.HardwareProfile
@@ -34,8 +35,19 @@ class RuntimeDirectoryLayout(val rootDir: File) {
     val logsDir: File get() = File(rootDir, "logs")
     val packagesDir: File get() = File(rootDir, "packages")
     val tmpDir: File get() = File(rootDir, "tmp")
+    val setsDir: File get() = File(rootDir, "sets")
+    val downloadsDir: File get() = File(rootDir, "downloads")
 
     fun prefixFor(profileId: String): File = File(prefixesDir, profileId)
+
+    /** The automatically installed runtime in use, or null when manually imported files are in use. */
+    fun activeHangover(): HangoverRuntime? {
+        val pointer = File(rootDir, "active-set")
+        if (!pointer.isFile) return null
+        val id = pointer.readText().trim()
+        if (!DependencyRegistry.SAFE_ID.matches(id)) return null
+        return HangoverRuntime(File(setsDir, id)).takeIf { it.isUsable }
+    }
 
     fun installLogFile(profileId: String): File = File(logsDir, "install-$profileId.log")
 
@@ -95,13 +107,15 @@ object WineEnvironmentBuilder {
         performance: PerformancePlan?,
         ramThermometer: ThermometerReading?,
         workingDirectoryOverride: File? = null,
+        hangover: HangoverRuntime? = layout.activeHangover(),
     ): RuntimeLaunchSpec {
         val prefix = layout.prefixFor(profile.effectivePrefixId()).apply { mkdirs() }
         val env = buildBaseEnvironment(prefix, layout, profile.executable.info.arch, hardware, performance, ramThermometer)
+        if (hangover != null) applyHangover(env, hangover)
         env.putAll(profile.launch.environment)
 
         val cmd = buildList {
-            appendTranslatorAndWine(this, profile.executable.info.arch, layout, hardware)
+            appendTranslatorAndWine(this, profile.executable.info.arch, layout, hardware, hangover)
             add(executableFile.absolutePath)
             val extraArgs = splitArguments(profile.launch.arguments)
             if (extraArgs.isNotEmpty()) {
@@ -137,16 +151,18 @@ object WineEnvironmentBuilder {
         installerArguments: String = "",
         customInstallSubdir: String = "",
         targetMsiInstallDir: File? = null,
+        hangover: HangoverRuntime? = layout.activeHangover(),
     ): RuntimeLaunchSpec {
         val prefix = layout.prefixFor(profile.effectivePrefixId()).apply { mkdirs() }
         val env = buildBaseEnvironment(prefix, layout, profile.executable.info.arch, hardware, performance, ramThermometer)
+        if (hangover != null) applyHangover(env, hangover)
         env.putAll(profile.launch.environment)
 
         val isMsi = installerFile.extension.equals("msi", ignoreCase = true) ||
             profile.executable.info.format == io.github.irulune.windroid.core.executable.FileFormat.MSI
 
         val cmd = buildList {
-            appendTranslatorAndWine(this, profile.executable.info.arch, layout, hardware)
+            appendTranslatorAndWine(this, profile.executable.info.arch, layout, hardware, hangover)
             if (isMsi) {
                 add("msiexec")
                 add("/i")
@@ -252,12 +268,23 @@ object WineEnvironmentBuilder {
         return env
     }
 
+    private fun applyHangover(env: MutableMap<String, String>, hangover: HangoverRuntime) {
+        env.keys.removeAll { it.startsWith("BOX64_") }
+        env.putAll(hangover.environment())
+    }
+
     private fun appendTranslatorAndWine(
         cmd: MutableList<String>,
         arch: CpuArch,
         layout: RuntimeDirectoryLayout,
         hardware: HardwareProfile?,
+        hangover: HangoverRuntime? = null,
     ) {
+        if (hangover != null) {
+            // Hangover is Wine for ARM64 with the x86 emulators built in, so nothing goes in front of it.
+            cmd.add(hangover.wineBin.absolutePath)
+            return
+        }
         val wineExec = when {
             layout.wine64Bin.isFile -> layout.wine64Bin.absolutePath
             else -> layout.wineBin.absolutePath
@@ -350,6 +377,7 @@ class ManagedWindowsRuntime(
     private val performanceProvider: (AppProfile) -> PerformancePlan? = { null },
     private val thermometerProvider: () -> ThermometerReading? = { null },
     private val clock: () -> Long = System::currentTimeMillis,
+    private val displayServerProbe: () -> ComponentState = { ComponentState.NotIntegrated },
 ) : WindowsRuntime, InputEventSink {
 
     private val mutableActiveSession = MutableStateFlow<ActiveSessionInfo?>(null)
@@ -361,7 +389,8 @@ class ManagedWindowsRuntime(
     private val handlesBySessionId = LinkedHashMap<String, ManagedProcessHandle>()
     private var focusedSessionId: String? = null
 
-    override suspend fun componentStatus(): List<ComponentStatus> = layout.inspectComponents()
+    override suspend fun componentStatus(): List<ComponentStatus> =
+        layout.activeHangover()?.componentStatuses(displayServerProbe()) ?: layout.inspectComponents()
 
     suspend fun findMissingComponents(profile: AppProfile): List<ComponentId> {
         val statuses = componentStatus()
@@ -519,6 +548,10 @@ class ManagedWindowsRuntime(
 
     fun requiredComponentsFor(profile: AppProfile): List<ComponentId> {
         val arch = profile.executable.info.arch
+        if (layout.activeHangover() != null) {
+            // Hangover carries FEX for 64-bit x86 inside Wine; only 32-bit x86 needs the Box64 DLL.
+            return listOfNotNull(ComponentId.WINE, if (arch == CpuArch.X86) ComponentId.BOX64 else null)
+        }
         val hardware = hardwareProvider()
         val translator = when (arch) {
             CpuArch.ARM64, CpuArch.ARM32 -> null

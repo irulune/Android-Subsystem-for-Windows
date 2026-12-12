@@ -157,6 +157,10 @@ class DependencyRegistry(private val root: File) {
         }
     }
 
+    fun removeManual(componentId: String) {
+        synchronized(lock) { commit(state.value.copy(manual = state.value.manual.filterNot { it.componentId == componentId })) }
+    }
+
     fun lastRelease(sourceId: String): String? = state.value.lastRelease[sourceId]
 
     fun recordRelease(sourceId: String, isoDate: String) {
