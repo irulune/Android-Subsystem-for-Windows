@@ -43,6 +43,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.irulune.windroid.WinDroidContainer
+import io.github.irulune.windroid.core.deps.registry.ManualRecord
 import io.github.irulune.windroid.core.model.TargetFpsMode
 import io.github.irulune.windroid.core.runtime.ComponentId
 import io.github.irulune.windroid.core.runtime.ComponentState
@@ -104,8 +105,10 @@ fun SettingsAndDiagnosticsScreen(
             }
             refreshPlan()
             when (result) {
-                is PackageInstallResult.Installed ->
-                    onShowMessage("Installed ${result.component.displayName} (${result.sha256.take(10)})")
+                is PackageInstallResult.Installed -> {
+                        container.dependencyRegistry.recordManual(ManualRecord(result.component.name, null, result.sha256, System.currentTimeMillis()))
+                        onShowMessage("Installed ${result.component.displayName} (${result.sha256.take(10)})")
+                }
                 is PackageInstallResult.Rejected ->
                     onShowMessage(result.reason)
             }
@@ -140,6 +143,14 @@ fun SettingsAndDiagnosticsScreen(
                 }
             }
 
+            var setupMode by remember { mutableStateOf(SetupMode.AUTOMATIC) }
+            RuntimeSetupChooser(
+                container = container,
+                mode = setupMode,
+                onModeChange = { setupMode = it },
+                onShowMessage = onShowMessage,
+            )
+            if (setupMode == SetupMode.MANUAL) {
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("ARM64 Runtime Integration & Packages", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -174,6 +185,7 @@ fun SettingsAndDiagnosticsScreen(
                                     OutlinedButton(
                                         onClick = {
                                             container.runtimeProvisioner.removeComponent(item.component)
+                                            container.dependencyRegistry.removeManual(item.component.name)
                                             scope.launch { refreshPlan() }
                                             onShowMessage("Removed ${item.component.displayName}")
                                         },
@@ -185,6 +197,7 @@ fun SettingsAndDiagnosticsScreen(
                         }
                     }
                 }
+            }
             }
 
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
