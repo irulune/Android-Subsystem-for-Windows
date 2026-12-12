@@ -1,0 +1,237 @@
+Package: hangover-wine
+Installed-Size: 2429544
+Maintainer: @termux
+Architecture: aarch64
+Version: 11.16
+Depends: fontconfig, freetype, krb5, libandroid-spawn, libc++, libgmp, libgnutls, libxcb, libxcomposite, libxcursor, libxfixes, libxrender, opengl, pulseaudio, sdl2, vulkan-loader, xorg-xrandr
+Filename: pool/main/h/hangover-wine/hangover-wine_11.16_aarch64.deb
+Size: 262625316
+MD5sum: a97d9a174a98cfaadcf174935f35fb2e
+SHA1: caa2b2d2c9247e573010709e6a8d0420b22bec9d
+SHA256: 2ec9527cb71d75b9ba7cd70024e170d059ffe1c599b8760d668733b7842a8c92
+SHA512: 70730726c0192640d642e3cdd3e54dbaf32bd9cc9c8bbf0db8cccb59874cc19dfeece00ce93e346c696398c643ee7d7554c76a891be489ab99abae2892dee36a
+Description: A compatibility layer for running Windows programs (Hangover fork)
+Homepage: https://github.com/AndreRH/hangover
+
+Package: hangover-libarm64ecfex
+Installed-Size: 4700
+Maintainer: @termux
+Architecture: aarch64
+Version: 11.16
+Filename: pool/main/h/hangover-libarm64ecfex/hangover-libarm64ecfex_11.16_aarch64.deb
+Size: 741184
+MD5sum: 4a8ea7bd27875e31e70cc1f1b4ae1c46
+SHA1: 5130b01e048986a4b06d53178179ffa83dd0ebc8
+SHA256: 510169665965c6133e7095b74d5ba0e6c825f4962c838b75a719d4bfb3e00159
+SHA512: b8cca1121aa63ee8d80cafd9ec462aeeaa704987dcb5c05abc1ea722edb19516a6c7049be910ac0fbaa7497eb4aed412bafb4bfb6755f01c2878748166b00f2f
+Description: FEX based x86-64 emulator library for Hangover
+Homepage: https://github.com/AndreRH/hangover
+
+Package: hangover-libwow64fex
+Installed-Size: 4176
+Maintainer: @termux
+Architecture: aarch64
+Version: 11.16
+Filename: pool/main/h/hangover-libwow64fex/hangover-libwow64fex_11.16_aarch64.deb
+Size: 659484
+MD5sum: 8b8c62f96c5099a78cf9df9ad3d16dab
+SHA1: ded878be1d97b90d7e9e8b55d8c26640a107dfef
+SHA256: b227b0debedc5ab1cc75095cc30ed2b38f02e4941e368c7d4238d6787ace4b63
+SHA512: 5aa22026c0ef5c722e7aba12701672bcb2a1b54c79238f816cf4f9025d5656f6bf22147ca68126eb1da91fcdffd5800ab3541ab8197876faf5aaa6d03909839b
+Description: FEX based x86 emulator library for Hangover
+Homepage: https://github.com/AndreRH/hangover
+
+Package: hangover-wowbox64
+Installed-Size: 4628
+Maintainer: @termux
+Architecture: aarch64
+Version: 11.16
+Filename: pool/main/h/hangover-wowbox64/hangover-wowbox64_11.16_aarch64.deb
+Size: 908732
+MD5sum: a22481d9d91c64b7ec863a81868eb17b
+SHA1: 0fef6b0985b987d0f2548d4687935e9c1408a1ac
+SHA256: 4c041e6c54b046e9f110472bf72a407d79ec506f60ccdfbcd06ed9a31da9024d
+SHA512: 9b89cd026eb2341ea32ad5ab5c6b2dd4e75ebe5d8cca7030431e6f31fcde4c4ebcd4df56c6d4b5af31b95801c12df31398e0be749ed3d71c2590a9caee43b318
+Description: Box64 based x86-64 emulator library for Hangover
+Homepage: https://github.com/AndreRH/hangover
+
+Package: termux-x11-nightly
+Installed-Size: 108
+Maintainer: Twaik Yont @twaik
+Architecture: aarch64
+Version: 1.03.01+20261208-1
+Replaces: termux-x11
+Provides: termux-x11
+Depends: xkeyboard-config
+Suggests: xfce4
+Breaks: termux-x11
+Filename: pool/main/t/termux-x11-nightly/termux-x11-nightly_1.03.01+20261208-1_aarch64.deb
+Size: 9508
+MD5sum: 048bbd63f626067288e12cd7f2693998
+SHA1: a4dbe2e9834b1c70f3cc73dac0c1d2d2ce9d47c4
+SHA256: 73ac2f7742f99c4bdc2497e11d24d910dbd0fc4e026f37c1c2b32df5e10f6eac
+SHA512: 46d4490fc0c3dd6d0441f29a1c0d8d520c15ec250e45549eee0584ec87114a9e652b25e612ec72d05c9a8eb4779df4b60327cccea222f2699e088acbec40a88c
+Description: Termux X11 add-on.
+Homepage: https://github.com/termux/termux-x11
+
+Package: xkeyboard-config
+Installed-Size: 4160
+Maintainer: @termux
+Architecture: all
+Version: 2.49
+Filename: pool/main/x/xkeyboard-config/xkeyboard-config_2.49_all.deb
+Size: 362516
+MD5sum: 62f6a229b11739c7455947a78f360c03
+SHA1: 93e8fb18a2b4f4c6bde31aa323c65a7ec2b78327
+SHA256: 9523dbe04fd7fba2218451813041872957dca459d86dfed9c23a3b247e8fa371
+SHA512: f914f21aac54f49309f86fbc826bb56ffb44fc1d0316ef69bf5688030d5f69d2d1b1b63650d6c02badcbe4faa713a2ca6957bd5067883927126d6269dca36bd0
+Description: X keyboard configuration files
+Homepage: https://gitlab.freedesktop.org/xkeyboard-config/xkeyboard-config
+
+Package: mesa
+Installed-Size: 18052
+Maintainer: @termux
+Architecture: aarch64
+Version: 26.3.2
+Replaces: libmesa, osmesa
+Depends: libandroid-shmem, libc++, libdrm, libglvnd, libllvm (<< 22), libwayland, libx11, libxext, libxfixes, libxshmfence, libxxf86vm, ncurses, vulkan-loader, zlib, zstd
+Suggests: mesa-dev
+Conflicts: libmesa, ndk-sysroot (<= 25b), osmesa
+Breaks: osmesa, osmesa-demos
+Filename: pool/main/m/mesa/mesa_26.3.2_aarch64.deb
+Size: 3175228
+MD5sum: 1204fcc29925cda60d7cbfb48ce638ca
+SHA1: d7d58f1cd495aa49371209a41a57dffe1f07aed1
+SHA256: e2e2ba7b795e7f9582c99486c99099667c4e24fb67c310f642256cc5a229a2a5
+SHA512: 83ecb9db85892459c77469526b163eb4985695565f6d5ce0fd61218fb4e6307fdf9896ea2657b9005df9560cbbbd64f905d189501ea5df1d4addcffe139b11c7
+Description: An open-source implementation of the OpenGL specification
+Homepage: https://www.mesa3d.org
+
+Package: vulkan-loader
+Installed-Size: 4
+Maintainer: @termux
+Architecture: all
+Version: 0.0.3
+Depends: vulkan-loader-generic | vulkan-loader-android
+Filename: pool/main/v/vulkan-loader/vulkan-loader_0.0.3_all.deb
+Size: 732
+MD5sum: 4ed37a25ff663cee61a53c233fe961fd
+SHA1: 74291aa5fb4653871245a6c7a092235702c16b2e
+SHA256: d290a35afb15217b4da0858bb149d6900f92ee25970b5febd6ea4f2c6d29e2be
+SHA512: 47b9403574931154b356b47a65e2c102930203e718bab803f8160c70d92b84705534d48fdaddbec628604e479993406840a208001e7f447d798f275b104cdd3a
+Description: A metapackage that provides vulkan loader library
+Homepage: https://github.com/termux/termux-packages
+
+Package: vulkan-loader-android
+Installed-Size: 72
+Maintainer: @termux
+Architecture: aarch64
+Version: 30
+Filename: pool/main/v/vulkan-loader-android/vulkan-loader-android_30_aarch64.deb
+Size: 5032
+MD5sum: f57e3c748757f555d99e15e62e4c627b
+SHA1: 6cf7fa94b17eb756efe8a5a5cd916f4d07929c09
+SHA256: ab4b1febd25c67bc0a8cd3cf2e700dc35a9a5a0c1cc115fa5d0b0f15f70709a2
+SHA512: 583a9bd3d43c77ba4ed4e37c04d3e1baccb393034c18c815a0cf3e9d02cfd157cb808ba23af2fe751a6a69ad751ce232b1dae0dbef79055f279f10976333a232
+Description: Vulkan Loader for Android
+Homepage: https://source.android.com/devices/graphics/arch-vulkan
+
+Package: vulkan-loader-generic
+Installed-Size: 660
+Maintainer: @termux
+Architecture: aarch64
+Version: 1.4.370
+Provides: vulkan-loader-android
+Recommends: vulkan-icd
+Conflicts: vulkan-loader-android
+Filename: pool/main/v/vulkan-loader-generic/vulkan-loader-generic_1.4.370_aarch64.deb
+Size: 144676
+MD5sum: 99fed1e5d104ed8182953a60564b7652
+SHA1: 32256bc49e64ecb4552f43e427cc7d8e808f0c3a
+SHA256: ab1bcfa696e275c5486c46bbaf845133adddd8a8f9f8a2e9ac1b8b4ef422db93
+SHA512: abbf90146e4151a0b84ec83570a09f53a3c59f9706d89c61c170896ee61fa8e7ea5432bff763cc648fc37e9a9abe6cc605a0e9a91da9800394e59177e9ddb5f3
+Description: Vulkan Loader
+Homepage: https://github.com/KhronosGroup/Vulkan-Loader
+
+Package: libllvm
+Installed-Size: 169564
+Maintainer: @finagolfin
+Architecture: aarch64
+Version: 21.1.8-3
+Replaces: gcc, libclang, libclang-dev, libllvm-dev
+Depends: libc++, libffi, libxml2, ncurses, zlib, zstd
+Conflicts: gcc, clang (<< 3.9.1-3)
+Breaks: libclang, libclang-dev, libllvm-dev
+Filename: pool/main/libl/libllvm/libllvm_21.1.8-3_aarch64.deb
+Size: 30733892
+MD5sum: 375aff72ff11099461b288c616747a16
+SHA1: db8f96c741ec2366d10fa55d13baf77e27122e28
+SHA256: 5056a73f2645fc9c0759e6f94a1bd6edcf36305acaef58dc685211ced9cc2a02
+SHA512: b8ddd2e07447ead30341287b9e936e0e1610ed211a4944da2a14a484e88b4da02cdfb34137cad7216ca645670cfd705fa78074f5df97f2a17bcb92d70cd28fef
+Description: Modular compiler and toolchain technologies library
+Homepage: https://clang.llvm.org/
+
+Package: fontconfig
+Installed-Size: 888
+Maintainer: @termux
+Architecture: aarch64
+Version: 2.18.4
+Replaces: fontconfig-dev
+Depends: freetype, libexpat, ttf-dejavu
+Breaks: fontconfig-dev
+Filename: pool/main/f/fontconfig/fontconfig_2.18.4_aarch64.deb
+Size: 141012
+MD5sum: 28fcbaa4e498251ae76bc27faf60d1dd
+SHA1: 6861e3bd85cfa214a763cd771f2dcaf77c5a5db7
+SHA256: c0e36ace6e698259bb362925f377e0c3d728079ee124d7c3655de6900da43b10
+SHA512: b6201581a365cff36a0ec4c84a6969d48d6718e3e506f9a917024f2f2249c1b0c88d54105fb2e4e7ce175474ce0e7a2044b75e5153c534989cdb9c749f1fc563
+Description: Library for configuring and customizing font access
+Homepage: https://www.freedesktop.org/wiki/Software/fontconfig/
+
+Package: libandroid-spawn
+Installed-Size: 96
+Maintainer: @termux
+Architecture: aarch64
+Version: 0.3
+Filename: pool/main/liba/libandroid-spawn/libandroid-spawn_0.3_aarch64.deb
+Size: 15216
+MD5sum: 9ca51da4b8bea9c4f189c3637bf822a2
+SHA1: 0c2dd0d28e892c9bff7f9299d2ebf27b024a748b
+SHA256: 7988fa788ef48ab5da9660443905a2e4099ac36221739d72f5c39acc644b4d1c
+SHA512: ad013e35f1529a20aa1987277c28ebe8bb4ff84a05c11a41cc82f0ea62b4294dba6c06eaadcd80986a2a042c86fa202dbb8b8664f193dc17bf7475ee55a0e1ad
+Description: Shared library for the posix_spawn system function
+Homepage: https://man7.org/linux/man-pages/man3/posix_spawn.3.html
+
+Package: opengl
+Installed-Size: 4
+Maintainer: @termux
+Architecture: all
+Version: 4.5
+Depends: libglvnd, mesa
+Filename: pool/main/o/opengl/opengl_4.5_all.deb
+Size: 692
+MD5sum: 29a64ac326c41306d7acff6e794143a8
+SHA1: 5f1f2383f93507be83cc8316d7501779627020cb
+SHA256: dc6db4e3ecc84e31a2ddbd6ed71fe3ca7592a95823a08f099e479ceb77c90d99
+SHA512: 3dc2a56dc44193103ee625ec19903b6f0b52c898ef738485b648e0b2668e433b89760b9da375247eb206e4cc4bb7356e1266bd0413ddba641cf617778d8a7655
+Description: A metapackage for OpenGL implementation
+Homepage: https://github.com/termux/termux-packages
+
+Package: libglvnd
+Installed-Size: 3244
+Maintainer: @termux
+Architecture: aarch64
+Version: 1.7.0-1
+Replaces: libmesa, mesa (<< 22.3.3-2)
+Depends: libc++, libx11, libxext
+Recommends: mesa
+Conflicts: libmesa, mesa (<< 22.3.3-2), ndk-sysroot (<= 25b)
+Breaks: mesa (<< 22.3.3-2)
+Filename: pool/main/libg/libglvnd/libglvnd_1.7.0-1_aarch64.deb
+Size: 178340
+MD5sum: 28e9db244a6d55a7970a2137add26bdd
+SHA1: bd91055cf19e9d51c9f860782306ba99a2dda969
+SHA256: 67f3fd247e4279a7fceddbd2929f8b53e87c255edfc9c07d0dee7df5fe243d2c
+SHA512: 2695b4faedd80774099665727ea4e2c66d53ec93cc46a0bb0562c5daa5e66ebf766ef139559ffd621bb359ea2cd2e00a6ec8cff3f6843eea08445d0d2020c431
+Description: The GL Vendor-Neutral Dispatch library
+Homepage: https://gitlab.freedesktop.org/glvnd/libglvnd
