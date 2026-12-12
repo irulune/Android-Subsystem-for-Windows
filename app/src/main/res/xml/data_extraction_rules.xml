@@ -2,8 +2,14 @@
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="file" path="library/" />
+        <exclude domain="file" path="runtime/sets/" />
+        <exclude domain="file" path="runtime/downloads/" />
+        <exclude domain="file" path="runtime/staging/" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="library/" />
+        <exclude domain="file" path="runtime/sets/" />
+        <exclude domain="file" path="runtime/downloads/" />
+        <exclude domain="file" path="runtime/staging/" />
     </device-transfer>
 </data-extraction-rules>
