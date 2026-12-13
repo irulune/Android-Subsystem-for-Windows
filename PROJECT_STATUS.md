@@ -17,7 +17,7 @@
 | Windows Installer, Wine Prefix Manager & Prefix Discovery | `core/.../installer/` | **Implemented & unit-tested** (`:core:test`) | 5 unit tests (`InstallerAndDiscoveryTest.kt`); covers confirmation gating, `.exe`/`.msi`, live logs, cancel/non-zero exit, shared prefix uninstall safety |
 | macOS-Inspired Desktop Window Manager (`DesktopWindowManager`) | `core/.../window/DesktopWindowManager.kt` | **Implemented & unit-tested** (`:core:test`) | 6 unit tests (`WindowManagerAndBallTest.kt`); focus/Z-order, aspect-ratio vs free resize, minimize/restore, exit cleanup |
 | Reproducible Runtime Provisioning (`RuntimeProvisioner`) | `core/.../runtime/RuntimeProvisioner.kt` | **Implemented & unit-tested** (`:core:test`) | 2 unit tests (`RuntimeProvisionerTest.kt`); MediaTek/Mali plan + SHA-256 / Zip-Slip / ELF `EM_AARCH64` validation |
-| Automatic Runtime Setup: signed index check, resolver, downloader, installer, registry (`SetupManager`) | `core/.../deps/` | **Implemented & unit-tested** (`:core:test`, CI run `48982534477`) | About 75 tests against a fake signed repository and the real Termux index and closure fixtures; **never run against the live repositories from a device** |
+| Automatic Runtime Setup: signed index check, resolver, downloader, installer, registry (`SetupManager`) | `core/.../deps/` | **Implemented & unit-tested** (`:core:test`, CI run `48982534477`) | 75 tests against a fake signed repository and the real Termux index and closure fixtures; **never run against the live repositories from a device** |
 | Hangover runtime integration (`HangoverRuntime`, launch, status, start-up check) | `core/.../runtime/HangoverRuntime.kt`, `RuntimeLifecycle.kt` | **Implemented & unit-tested; unverified on device** | 12 tests (`HangoverRuntimeTest.kt`); the manual layout behaves exactly as before |
 | Automatic / Manual setup screen, foreground service, APK hand-off | `app/.../ui/screens/RuntimeSetupScreen.kt`, `app/.../setup/` | **Implemented; CI compiled & linted; unverified on device** | Starting the display server is **not implemented** |
 | Compatibility Assessor & Database (`KnownApps`, `CompatibilityAssessor`) | `core/.../compat/` | **Implemented & unit-tested** (`:core:test`) | 4 unit tests (`CompatibilityTest.kt`); MediaTek/Mali-safe, no apps marked confirmed |
@@ -38,7 +38,7 @@
 ## CI Breakdown (`./gradlew :core:test :app:lintDebug :app:assembleDebug`)
 
 - **`:core:test`**: **43 unit tests** passing on JVM in CI (`0` failures, `0` skipped).
-- **Automatic runtime setup (PR #4)**: about 87 additional `:core:test` cases; CI run `48982534477` passed `:core:test`, `:app:lintDebug` and `:app:assembleDebug` on `dc6494c`. Still **not run on a physical device**.
+- **Automatic runtime setup (PR #4)**: 87 additional `:core:test` cases; CI run `48982534477` passed `:core:test`, `:app:lintDebug` and `:app:assembleDebug` on `dc6494c`. Still **not run on a physical device**.
 - **`:app:lintDebug`**: Passing with `abortOnError = true` (`0` issues, including NDK/CMake native build for `vulkan_probe`).
 - **`:app:assembleDebug`**: Passing in CI; APK artifact builds cleanly (~14.97 MB).
 - **`:app` unit / instrumented tests**: **0** tests currently in `app/src/test` or `app/src/androidTest`.

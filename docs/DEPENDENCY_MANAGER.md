@@ -133,7 +133,7 @@ a reason for anything unavailable.
 
 ## Tests
 
-About 90 new tests, none touching the network. They use the real Termux `InRelease` and package-index fixtures and a
+87 new tests (75 for the `deps` package, 12 for the runtime integration), none touching the network. They use the real Termux `InRelease` and package-index fixtures and a
 fake signed repository: signature checks (real index, tampering, wrong key, weak hash), parsers, hostile and valid
 archives, catalog validation, resolver rules against the real 120-package closure, downloader drops/resume/retry/
 cancel/limits, atomic install and rollback, registry switching, the whole pipeline, and the Hangover launch path.
