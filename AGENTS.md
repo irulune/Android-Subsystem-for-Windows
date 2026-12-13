@@ -28,3 +28,12 @@ These rules apply to AI agents and human contributors working on `https://github
   ```
 - **Documentation Sync**: Whenever public interfaces, features, permissions, or verification states change, update `PROJECT_STATUS.md`, `HANDOFF.md`, `CHANGELOG.md`, and `README.md` alongside the change.
 - **Security**: Never commit GitHub tokens, keys, or personal credentials.
+
+## 4. Runtime Dependency Manager Rules
+
+- `core/.../deps/` is pure JVM. Android-specific work (notifications, package installs, device probing) lives in `app/.../setup/`.
+- Trust anchors (signing keys) are compiled into `TrustedKeys`. Never load them from the catalog or any file an update could replace.
+- Never unpack, execute or load a download before its SHA-256 has been checked against a verified index. No maintainer scripts and no downloaded scripts.
+- Keep Manual Setup working. Automatic and manual share `DependencyRegistry`; switching must never delete either.
+- Tests must not use the network: use `FakeHttp`, `TestRepo` and the fixtures in `core/src/test/resources/fixtures/`.
+- Do not call a component working until it has run on a device. Mark it unavailable instead.

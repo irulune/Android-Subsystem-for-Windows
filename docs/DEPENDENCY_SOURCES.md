@@ -101,7 +101,7 @@ Android asks before installing.
 - Termux packages are built for Termux's install path. WinDroid relocates them with
   environment variables; certificate stores compiled to that path may not be found, so HTTPS
   inside Windows programs may fail.
-- Termux's X libraries look for a socket in Termux's own folder, so the display uses TCP
-  with a random access cookie. The X server listens on port 6000; connections without the
-  cookie are refused.
+- Termux's X libraries look for a socket in Termux's own folder, which an app cannot reach.
+  The X server is built with TCP support (`TCPCONN`), so a TCP connection is the likely route,
+  but that is unconfirmed, and starting the server from WinDroid is not implemented.
 - Android 12 and later may kill apps with many child processes.
