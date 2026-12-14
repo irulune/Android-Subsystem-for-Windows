@@ -6,6 +6,7 @@ import io.github.irulune.windroid.core.deps.catalog.DependencyCatalog
 import io.github.irulune.windroid.core.deps.catalog.TrustLevel
 import io.github.irulune.windroid.core.deps.repo.DebDependency
 import io.github.irulune.windroid.core.deps.repo.DebPackage
+import kotlinx.serialization.Serializable
 
 enum class GpuKind(val label: String) {
     ADRENO("Qualcomm Adreno"),
@@ -91,8 +92,10 @@ class RepoIndex(val sourceId: String, val baseUrl: String, val packages: List<De
 /** A GitHub release file as described by the GitHub API. */
 data class ApkAsset(val tag: String, val name: String, val url: String, val sizeBytes: Long?, val sha256: String?)
 
+@Serializable
 enum class ItemState { WILL_INSTALL, UNAVAILABLE, NOT_NEEDED }
 
+@Serializable
 data class PlanItem(
     val componentId: String,
     val title: String,
@@ -105,6 +108,7 @@ data class PlanItem(
     val note: String?,
 )
 
+@Serializable
 data class PlannedPackage(
     val sourceId: String,
     val name: String,
@@ -116,6 +120,7 @@ data class PlannedPackage(
     val license: String?,
 )
 
+@Serializable
 data class PlannedApk(
     val sourceId: String,
     val tag: String,
@@ -125,6 +130,7 @@ data class PlannedApk(
     val sha256: String,
 )
 
+@Serializable
 data class SetupPlan(
     val packages: List<PlannedPackage>,
     val apk: PlannedApk?,
@@ -133,6 +139,8 @@ data class SetupPlan(
     val blockers: List<String>,
     val downloadBytes: Long,
     val installedBytes: Long,
+    /** When the package lists behind this plan were last fetched from the network. */
+    val listsCheckedAtMillis: Long? = null,
 ) {
     val canInstall: Boolean get() = blockers.isEmpty() && packages.isNotEmpty()
 }

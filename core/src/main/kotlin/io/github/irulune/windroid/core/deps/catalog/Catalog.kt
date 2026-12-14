@@ -71,6 +71,8 @@ data class CatalogRules(
     val sameVersion: List<List<String>> = emptyList(),
     val preferAlternatives: List<String> = emptyList(),
     val allowedArchitectures: List<String> = listOf("aarch64", "all"),
+    /** How many days a verified package list may be reused without asking the network. */
+    val listCacheDays: Int = 7,
 )
 
 /** Where runtime components come from. Data, not code, so it can change without a new release. */
@@ -90,7 +92,7 @@ data class DependencyCatalog(
         if (schema != SCHEMA) fail("Unsupported catalog version $schema")
         if (sources.map { it.id }.toSet().size != sources.size) fail("Duplicate source id")
         if (components.map { it.id }.toSet().size != components.size) fail("Duplicate component id")
-        if (rules.maxReleaseAgeDays <= 0 || rules.maxDownloadBytes <= 0 || rules.maxInstalledBytes <= 0) fail("Limits must be positive")
+        if (rules.maxReleaseAgeDays <= 0 || rules.maxDownloadBytes <= 0 || rules.maxInstalledBytes <= 0 || rules.listCacheDays <= 0) fail("Limits must be positive")
         for (s in sources) {
             when (s.kind) {
                 SourceKind.DEBIAN_REPO -> {
