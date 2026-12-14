@@ -183,7 +183,7 @@ class SetupManagerTest {
         val first = good.manager.install(good.manager.prepare(device), activate)
         val hostile = TestRepo(pgp, wineVersion = "11.17", debs = TestRuntime.debs(hostile = true) + ("xkeyboard-config" to TestRepo.xkb()))
         val r = rig(hostile)
-        val e = expectFailure(SetupException::class.java) { r.manager.install(r.manager.prepare(device), activate) }
+        val e = expectFailure(SetupException::class.java) { r.manager.install(r.manager.prepare(device, refresh = true), activate) }
         assertTrue("climbs out" in e.message!!)
         assertEquals(first.id, r.registry.activeSetId())
         assertTrue(File(r.registry.setDir(first.id), "opt/hangover-wine/bin/wine").isFile)
@@ -202,7 +202,7 @@ class SetupManagerTest {
         val old = rig(TestRepo(pgp))
         val first = old.manager.install(old.manager.prepare(device), activate)
         val newer = rig(TestRepo(pgp, wineVersion = "11.17"))
-        val plan = newer.manager.prepare(device)
+        val plan = newer.manager.prepare(device, refresh = true)
         assertEquals(UpdateStatus.Newer("11.17"), newer.manager.updateStatus(plan))
         val second = newer.manager.install(plan, InstallOptions(activate = false, includeApk = false))
         assertEquals(first.id, newer.registry.activeSetId())
