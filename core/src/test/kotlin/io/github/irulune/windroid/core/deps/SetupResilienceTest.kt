@@ -148,7 +148,7 @@ class SetupResilienceTest {
         val plan = r.manager.prepare(resilienceDevice)
         expectFailure(CancellationException::class.java) { r.manager.install(plan, activate) }
         assertNull(r.manager.pending())
-        assertTrue(File(root, "downloads/hangover-wine_11.16_aarch64.deb").isFile)
+        assertTrue(File(root, "downloads/hangover-wine_11.16.deb").isFile)
     }
 
     @Test fun aCompleteSetAlreadyOnDiskIsAdoptedNotInstalledAgain() = runTest {

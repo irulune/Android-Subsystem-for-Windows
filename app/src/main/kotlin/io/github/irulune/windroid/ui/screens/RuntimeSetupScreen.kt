@@ -144,7 +144,25 @@ private fun AutomaticSetupCard(container: WinDroidContainer, onShowMessage: (Str
                             "you exactly what it will download before anything large is fetched.",
                         style = MaterialTheme.typography.bodySmall,
                     )
-                    Button(onClick = { controller.scan() }) { Text("Scan device and check sources") }
+                    var interrupted by remember { mutableStateOf(controller.pendingSetup()) }
+                    if (interrupted != null) {
+                        Text(
+                            "An earlier setup was interrupted. Downloaded and unpacked files were kept, so it can continue where it stopped.",
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(onClick = { controller.resumePending() }) { Text("Resume setup") }
+                            OutlinedButton(onClick = {
+                                controller.discardPending()
+                                interrupted = null
+                            }) { Text("Discard") }
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = { controller.scan() }) { Text("Scan device and check sources") }
+                        OutlinedButton(onClick = { controller.scan(refresh = true) }) { Text("Refresh lists") }
+                    }
                 }
                 is SetupState.Working -> WorkingView(current, controller)
                 is SetupState.Planned -> PlanView(current.plan, controller)
@@ -209,6 +227,11 @@ private fun WorkingView(state: SetupState.Working, controller: AutomaticSetupCon
         LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
     }
     OutlinedButton(onClick = { controller.cancel() }) { Text("Cancel") }
+    Text(
+        "If Android closes WinDroid meanwhile, open it again: setup continues from the files already downloaded and unpacked. " +
+            "If your phone keeps closing it, set WinDroid's battery usage to Unrestricted in Android's settings.",
+        style = MaterialTheme.typography.bodySmall,
+    )
 }
 
 @Composable
@@ -222,6 +245,18 @@ private fun PlanView(plan: SetupPlan, controller: AutomaticSetupController) {
         )
         UpdateStatus.UpToDate -> Text("You already have the newest compatible Wine.", style = MaterialTheme.typography.bodySmall)
         UpdateStatus.NoRuntime -> Unit
+    }
+    plan.listsCheckedAtMillis?.let { checked ->
+        val hours = ((System.currentTimeMillis() - checked) / 3_600_000L).coerceAtLeast(0L)
+        val age = when {
+            hours < 1L -> "just now"
+            hours < 48L -> "$hours hours ago"
+            else -> "${hours / 24L} days ago"
+        }
+        Text(
+            "Package lists last fetched $age. They are saved for a week and verified again every time they are used.",
+            style = MaterialTheme.typography.bodySmall,
+        )
     }
     Text("This is what would be installed:", fontWeight = FontWeight.SemiBold)
     plan.items.forEach { item ->
@@ -269,6 +304,10 @@ private fun PlanView(plan: SetupPlan, controller: AutomaticSetupController) {
             onClick = { controller.install(InstallOptions(activate = activateAfter, includeApk = includeApk && plan.apk != null)) },
         ) { Text("Download and install") }
         OutlinedButton(onClick = { controller.reset() }) { Text("Not now") }
+        OutlinedButton(onClick = {
+            controller.reset()
+            controller.scan(refresh = true)
+        }) { Text("Refresh lists") }
     }
 }
 

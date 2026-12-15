@@ -7,6 +7,7 @@ import android.os.Build
 import android.system.Os
 import android.system.OsConstants
 import io.github.irulune.windroid.core.deps.InstallOptions
+import io.github.irulune.windroid.core.deps.PendingSetup
 import io.github.irulune.windroid.core.deps.SetupManager
 import io.github.irulune.windroid.core.deps.SetupState
 import io.github.irulune.windroid.core.deps.UpdateStatus
@@ -24,7 +25,8 @@ import kotlinx.coroutines.launch
 
 /**
  * The app's handle on automatic setup. The work runs in a process-wide scope, so leaving the screen
- * does not stop it, and a foreground service keeps the process alive while it downloads.
+ * does not stop it, and a foreground service keeps the process alive while it downloads. If Android
+ * kills the process anyway, the unfinished install is kept and can be resumed.
  */
 class AutomaticSetupController(
     private val application: Application,
@@ -42,13 +44,16 @@ class AutomaticSetupController(
 
     val isBusy: Boolean get() = job?.isActive == true
 
-    /** Checks the signed package lists and works out what would be installed. Downloads nothing large. */
-    fun scan() {
+    /**
+     * Checks the signed package lists and works out what would be installed. Lists checked within the
+     * last week are reused (and verified again) unless [refresh] is set. Downloads nothing large.
+     */
+    fun scan(refresh: Boolean = false) {
         if (isBusy) return
         val device = facts() ?: basicFacts()
         job = scope.launch {
             try {
-                mutablePlan.value = manager.prepare(device)
+                mutablePlan.value = manager.prepare(device, refresh)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -61,15 +66,29 @@ class AutomaticSetupController(
         val current = mutablePlan.value ?: return
         if (isBusy) return
         SetupService.start(application)
-        job = scope.launch {
-            try {
-                manager.install(current, options)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                // published as a failed state
-            }
-        }
+        launchInstall { manager.install(current, options) }
+    }
+
+    /** An install that was cut short (for example the app was closed in the background), if any. */
+    fun pendingSetup(): PendingSetup? = manager.pending()
+
+    fun resumePending() {
+        val saved = manager.pending() ?: return
+        if (isBusy) return
+        mutablePlan.value = saved.plan
+        SetupService.start(application)
+        launchInstall { manager.resumePending() }
+    }
+
+    /** Called when Android restarts the service after the process was killed in the middle of a setup. */
+    fun resumeAfterKill() {
+        if (isBusy || !manager.canAutoResume()) return
+        manager.pending()?.let { mutablePlan.value = it.plan }
+        launchInstall { manager.resumePending() }
+    }
+
+    fun discardPending() {
+        manager.discardPending()
     }
 
     fun cancel() {
@@ -83,6 +102,18 @@ class AutomaticSetupController(
     }
 
     fun updateStatus(plan: SetupPlan): UpdateStatus = manager.updateStatus(plan)
+
+    private fun launchInstall(block: suspend () -> Unit) {
+        job = scope.launch {
+            try {
+                block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // published as a failed state
+            }
+        }
+    }
 
     /** Used only if the hardware monitor has not produced a profile yet. */
     private fun basicFacts(): DeviceFacts {

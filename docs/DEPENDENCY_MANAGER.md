@@ -103,6 +103,24 @@ files/runtime/
 
 Auto Backup excludes `runtime/sets`, `runtime/downloads` and `runtime/staging`.
 
+## Saved lists, interruptions and resuming
+
+- **Saved package lists.** Verified package lists are kept for 7 days (`listCacheDays` in the catalog), so a scan does not
+  need the network. They are verified again every time they are used (signature, dates, checksums); a saved copy that
+  fails any check is ignored and the network is asked instead. **Refresh lists** fetches new ones now. If a package in
+  the saved lists is gone from the server, the saved lists are cleared and you are told to scan again.
+- **Killed in the background.** Android can close an app that works in the background. Setup runs under a foreground
+  notification with a wake lock, and the service is sticky: if the process is killed, Android restarts it and the
+  unfinished install carries on. Nothing that already finished is repeated: downloads continue from their partial files,
+  verified downloads are reused, packages that were fully unpacked are skipped, and a complete set already on disk is
+  recognised instead of installed again. A record of the unfinished install is kept, so the screen also offers **Resume
+  setup**. Automatic restarts are limited to three attempts, so a crash loop cannot repeat forever.
+- **Same plan, same folders.** A set's id comes from its package list (the Wine version plus a hash of the exact
+  packages), so an interrupted install and its retry use the same staging folder. Leftover staging folders and
+  downloads from other runs are removed when an install starts.
+- **Cancel** stops on purpose and forgets the unfinished-install record, but keeps downloaded and unpacked files, so the
+  next run continues from them.
+
 ## Version management
 
 - **Installed versions** are listed with size and health; **Use this version** switches by rewriting `active-set`
@@ -148,6 +166,7 @@ cancel/limits, atomic install and rollback, registry switching, the whole pipeli
   is unconfirmed. The status shows Termux:X11 as present but not usable.
 - **Graphics are software only.** No Mali or MediaTek acceleration, no DXVK.
 - Android 12 and later may kill apps with many child processes.
+- The foreground service, wake lock and automatic restart have not been exercised on a device, and some phone makers close apps despite them. Setting WinDroid's battery usage to Unrestricted helps; resuming still works afterwards.
 - Memory pages larger than 4 KB are warned about and untested.
 - GitHub's unauthenticated API is rate limited; if the lookup fails the display app is shown as unavailable.
 - A wrong phone clock can make a valid index look future-dated.
