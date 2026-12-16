@@ -1,5 +1,6 @@
 package io.github.irulune.windroid.core
 
+import io.github.irulune.windroid.core.deps.SelfTestResult
 import io.github.irulune.windroid.core.deps.registry.DependencyRegistry
 import io.github.irulune.windroid.core.deps.registry.InstalledSet
 import io.github.irulune.windroid.core.deps.registry.ManualRecord
@@ -18,6 +19,7 @@ import io.github.irulune.windroid.core.model.LaunchSettings
 import io.github.irulune.windroid.core.model.StoredExecutable
 import io.github.irulune.windroid.core.runtime.ComponentId
 import io.github.irulune.windroid.core.runtime.ComponentState
+import io.github.irulune.windroid.core.runtime.HangoverRuntime
 import io.github.irulune.windroid.core.runtime.HangoverSelfTest
 import io.github.irulune.windroid.core.runtime.LaunchRequest
 import io.github.irulune.windroid.core.runtime.LaunchResult
@@ -26,6 +28,7 @@ import io.github.irulune.windroid.core.runtime.ManagedWindowsRuntime
 import io.github.irulune.windroid.core.runtime.RuntimeDirectoryLayout
 import io.github.irulune.windroid.core.runtime.RuntimeLaunchSpec
 import io.github.irulune.windroid.core.runtime.RuntimeProcessStarter
+import io.github.irulune.windroid.core.runtime.TERMUX_PREFIX
 import io.github.irulune.windroid.core.runtime.WineEnvironmentBuilder
 import java.io.File
 import java.io.IOException
@@ -39,6 +42,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
+private typealias Reply = Pair<List<String>, Int?>
+
 private class FakeHandle(private val exit: Int?, private val onDestroy: () -> Unit = {}) : ManagedProcessHandle {
     override val pid: Long? = 42L
 
@@ -49,20 +54,25 @@ private class FakeHandle(private val exit: Int?, private val onDestroy: () -> Un
     override fun destroy() = onDestroy()
 }
 
-private class ScriptedStarter(
-    private val lines: List<String> = emptyList(),
-    private val exit: Int? = 0,
-    private val failToStart: Boolean = false,
-) : RuntimeProcessStarter {
-    var spec: RuntimeLaunchSpec? = null
+/** Answers every process start from a script, and remembers what was started. */
+private class ScriptedStarter(private val respond: (RuntimeLaunchSpec) -> Reply) : RuntimeProcessStarter {
+    val specs = ArrayList<RuntimeLaunchSpec>()
     var destroyed = false
+    val spec: RuntimeLaunchSpec? get() = specs.lastOrNull()
 
     override fun start(spec: RuntimeLaunchSpec, onOutputLine: (String) -> Unit): ManagedProcessHandle {
-        if (failToStart) throw IOException("exec failed")
-        this.spec = spec
+        specs.add(spec)
+        val (lines, exit) = respond(spec)
         lines.forEach(onOutputLine)
         return FakeHandle(exit) { destroyed = true }
     }
+}
+
+private fun quiet(): (RuntimeLaunchSpec) -> Reply = { emptyList<String>() to 0 }
+
+/** `wine --version` answers like a healthy Wine; anything else goes to [onOther]. */
+private fun healthyWine(onOther: (RuntimeLaunchSpec) -> Reply = { emptyList<String>() to 0 }): (RuntimeLaunchSpec) -> Reply = { spec ->
+    if (spec.command.last() == "--version") listOf("wine-11.16 (Hangover 11.16)") to 0 else onOther(spec)
 }
 
 class HangoverRuntimeTest {
@@ -95,36 +105,52 @@ class HangoverRuntimeTest {
 
     private fun exe(): File = folder.newFile("setup.exe").apply { writeText("MZ") }
 
+    private fun executable(file: File) {
+        file.parentFile.mkdirs()
+        file.writeText("elf")
+        file.setExecutable(true, false)
+    }
+
     /** Creates an automatic set and points the layout at it. */
-    private fun activate(layout: RuntimeDirectoryLayout, id: String = "set-a", executable: Boolean = true): File {
+    private fun activate(layout: RuntimeDirectoryLayout, id: String = "set-a", executable: Boolean = true, withProot: Boolean = true): File {
         val setDir = File(layout.setsDir, id)
         val wine = File(setDir, "opt/hangover-wine/bin/wine")
         wine.parentFile.mkdirs()
         wine.writeText("elf")
         if (executable) wine.setExecutable(true, false)
+        if (withProot) {
+            executable(File(setDir, "bin/proot"))
+            executable(File(setDir, "libexec/proot/loader"))
+        }
         File(layout.rootDir, "active-set").writeText(id)
         return setDir
     }
 
     private fun addManualFiles(layout: RuntimeDirectoryLayout) {
-        listOf(layout.box64Bin, layout.wine64Bin).forEach {
-            it.parentFile.mkdirs()
-            it.writeText("manual")
-            it.setExecutable(true, false)
-        }
+        listOf(layout.box64Bin, layout.wine64Bin).forEach { executable(it) }
     }
 
-    @Test fun launchesHangoverWineDirectlyWithoutBox64() {
+    private fun mappedLauncher(set: File, tmp: File, program: String = "wine") = listOf(
+        File(set, "bin/proot").absolutePath,
+        "-b", "${set.absolutePath}:$TERMUX_PREFIX",
+        "-b", "${tmp.absolutePath}:$TERMUX_PREFIX/tmp",
+        "$TERMUX_PREFIX/opt/hangover-wine/bin/$program",
+    )
+
+    @Test fun launchesHangoverWineThroughPathMappingWithoutBox64() {
         val l = layout()
         val set = activate(l)
         val file = exe()
         val spec = WineEnvironmentBuilder.build(profile(file), file, l, hardware(), null, null)
-        assertEquals(File(set, "opt/hangover-wine/bin/wine").absolutePath, spec.command.first())
-        assertEquals(file.absolutePath, spec.command[1])
-        assertEquals("--help", spec.command[2])
+        assertEquals(mappedLauncher(set, l.tmpDir), spec.command.take(6))
+        assertEquals(file.absolutePath, spec.command[6])
+        assertEquals("--help", spec.command[7])
         assertTrue(spec.command.none { it.contains("box64") })
         assertTrue(spec.environment.keys.none { it.startsWith("BOX64_") })
         assertTrue(spec.environment.getValue("LD_LIBRARY_PATH").startsWith(File(set, "lib").absolutePath))
+        assertEquals(File(set, "libexec/proot/loader").absolutePath, spec.environment["PROOT_LOADER"])
+        assertEquals(l.tmpDir.absolutePath, spec.environment["PROOT_TMP_DIR"])
+        assertFalse(spec.environment.containsKey("PROOT_NO_SECCOMP"))
         assertEquals("1", spec.environment["CUSTOM_VAR"])
     }
 
@@ -133,7 +159,7 @@ class HangoverRuntimeTest {
         val set = activate(l)
         val file = exe()
         val spec = WineEnvironmentBuilder.buildInstaller(profile(file), file, l, hardware(), null, null)
-        assertEquals(File(set, "opt/hangover-wine/bin/wine").absolutePath, spec.command.first())
+        assertEquals(mappedLauncher(set, l.tmpDir), spec.command.take(6))
     }
 
     @Test fun manualFilesKeepWorkingExactlyAsBeforeWhenNothingIsActive() {
@@ -145,6 +171,7 @@ class HangoverRuntimeTest {
         assertEquals(l.wine64Bin.absolutePath, spec.command[1])
         assertTrue(spec.environment.keys.any { it.startsWith("BOX64_") })
         assertFalse(spec.environment.containsKey("LD_LIBRARY_PATH"))
+        assertFalse(spec.environment.containsKey("PROOT_LOADER"))
     }
 
     @Test fun switchingBetweenAutomaticAndManualLosesNothing() {
@@ -155,12 +182,14 @@ class HangoverRuntimeTest {
         registry.addSet(InstalledSet("set-a", "HANGOVER", 1L, emptyList(), emptyList(), 0L))
         registry.activate("set-a")
         val file = exe()
-        assertTrue(WineEnvironmentBuilder.build(profile(file), file, l, hardware(), null, null).command[0].contains("hangover-wine"))
+        fun usesHangover() = WineEnvironmentBuilder.build(profile(file), file, l, hardware(), null, null).command
+            .any { it.endsWith("opt/hangover-wine/bin/wine") }
+        assertTrue(usesHangover())
         registry.deactivate()
         assertEquals(l.box64Bin.absolutePath, WineEnvironmentBuilder.build(profile(file), file, l, hardware(), null, null).command[0])
         assertTrue(l.wine64Bin.isFile && File(set, "opt/hangover-wine/bin/wine").isFile)
         registry.activate("set-a")
-        assertTrue(WineEnvironmentBuilder.build(profile(file), file, l, hardware(), null, null).command[0].contains("hangover-wine"))
+        assertTrue(usesHangover())
     }
 
     @Test fun ignoresPointersToUnusableOrUnsafeSets() {
@@ -190,12 +219,27 @@ class HangoverRuntimeTest {
     @Test fun launchGoesThroughHangoverWithoutAnyManualComponents() = runTest {
         val l = layout()
         val set = activate(l)
-        val starter = ScriptedStarter()
+        val starter = ScriptedStarter(quiet())
         val runtime = ManagedWindowsRuntime(layout = l, processStarter = starter, hardwareProvider = { hardware() })
         val file = exe()
         val result = runtime.launch(LaunchRequest(profile(file), file))
         assertTrue(result.toString(), result is LaunchResult.Started)
-        assertEquals(File(set, "opt/hangover-wine/bin/wine").absolutePath, starter.spec!!.command.first())
+        assertEquals(mappedLauncher(set, l.tmpDir), starter.spec!!.command.take(6))
+    }
+
+    @Test fun anOutOfDateSetWithoutPathMappingIsRefusedWithAClearStatus() = runTest {
+        val l = layout()
+        val set = activate(l, withProot = false)
+        assertFalse(HangoverRuntime(set).canMapPaths)
+        assertEquals(listOf(File(set, "opt/hangover-wine/bin/wine").absolutePath), HangoverRuntime(set).launcher(l.tmpDir))
+        assertFalse(HangoverRuntime(set).environment(l.tmpDir).containsKey("PROOT_LOADER"))
+        val starter = ScriptedStarter(quiet())
+        val runtime = ManagedWindowsRuntime(layout = l, processStarter = starter, hardwareProvider = { hardware() })
+        val wine = runtime.componentStatus().first { it.component == ComponentId.WINE }.state
+        assertTrue(wine is ComponentState.Broken)
+        val file = exe()
+        assertTrue(runtime.launch(LaunchRequest(profile(file), file)) is LaunchResult.Failed)
+        assertTrue(starter.specs.isEmpty())
     }
 
     @Test fun deviceFactsComeFromTheHardwareProfile() {
@@ -214,33 +258,68 @@ class HangoverRuntimeTest {
         assertEquals(listOf("BOX64"), registry.data.value.manual.map { it.componentId })
     }
 
-    private suspend fun selfTest(starter: ScriptedStarter, usable: Boolean = true): io.github.irulune.windroid.core.deps.SelfTestResult {
-        val l = layout()
-        val set = activate(l, executable = usable)
-        return HangoverSelfTest(starter, folder.newFolder(), timeoutMs = 30_000)
-            .run(set, InstalledSet("set-a", "HANGOVER", 1L, emptyList(), emptyList(), 0L))
-    }
+    private class Fixture(val setDir: File, val workDir: File)
 
-    @Test fun selfTestPassesWhenWineReportsItsVersion() = runTest {
-        val starter = ScriptedStarter(lines = listOf("wine-11.16 (Hangover 11.16)"), exit = 0)
-        val result = selfTest(starter)
+    private fun fixture(usable: Boolean = true, withProot: Boolean = true) =
+        Fixture(activate(layout(), executable = usable, withProot = withProot), folder.newFolder())
+
+    private suspend fun Fixture.run(starter: ScriptedStarter): SelfTestResult =
+        HangoverSelfTest(starter, workDir, timeoutMs = 30_000, serverTimeoutMs = 20_000)
+            .run(setDir, InstalledSet("set-a", "HANGOVER", 1L, emptyList(), emptyList(), 0L))
+
+    @Test fun selfTestPassesWhenWineAndItsServerStart() = runTest {
+        val f = fixture()
+        val starter = ScriptedStarter(healthyWine())
+        val result = f.run(starter)
         assertTrue(result.message, result.ok)
-        assertEquals(listOf(starter.spec!!.command.first(), "--version"), starter.spec!!.command)
-        assertTrue(starter.spec!!.environment.containsKey("LD_LIBRARY_PATH"))
+        assertEquals(mappedLauncher(f.setDir, f.workDir) + "--version", starter.specs.first().command)
+        assertTrue(starter.specs.first().environment.containsKey("PROOT_LOADER"))
+        assertEquals(listOf("--version", "-p", "-k"), starter.specs.map { it.command.last() })
+        assertEquals(mappedLauncher(f.setDir, f.workDir, "wineserver") + "-p", starter.specs[1].command)
+        assertFalse(File(f.setDir, "windroid-proot-no-seccomp").exists())
     }
 
     @Test fun selfTestFailsClearlyWhenWineMisbehaves() = runTest {
-        assertFalse(selfTest(ScriptedStarter(lines = listOf("wine-11.16"), exit = 1)).ok)
-        assertFalse(selfTest(ScriptedStarter(lines = listOf("CANNOT LINK EXECUTABLE: library libc++_shared.so not found"), exit = 0)).ok)
-        assertTrue("could not be started" in selfTest(ScriptedStarter(failToStart = true)).message)
-        assertTrue("missing or not executable" in selfTest(ScriptedStarter(), usable = false).message)
+        assertFalse(fixture().run(ScriptedStarter { listOf("wine-11.16") to 1 }).ok)
+        assertFalse(fixture().run(ScriptedStarter { listOf("CANNOT LINK EXECUTABLE: library libc++_shared.so not found") to 0 }).ok)
+        assertTrue("could not be started" in fixture().run(ScriptedStarter { throw IOException("exec failed") }).message)
+        assertTrue("missing or not executable" in fixture(usable = false).run(ScriptedStarter(quiet())).message)
+    }
+
+    @Test fun selfTestNeedsPathMapping() = runTest {
+        val starter = ScriptedStarter(quiet())
+        val result = fixture(withProot = false).run(starter)
+        assertFalse(result.ok)
+        assertTrue("proot" in result.message)
+        assertTrue(starter.specs.isEmpty())
     }
 
     @Test fun selfTestGivesUpWhenWineNeverAnswers() = runTest {
-        val starter = ScriptedStarter(exit = null)
-        val result = selfTest(starter)
+        val starter = ScriptedStarter { emptyList<String>() to null }
+        val result = fixture().run(starter)
         assertFalse(result.ok)
         assertTrue(starter.destroyed)
         assertTrue("30 seconds" in result.message)
+    }
+
+    @Test fun selfTestCatchesWineBeingUnableToCreateItsServerFolder() = runTest {
+        val f = fixture()
+        val denied = "wine: chdir to /data/data/com.termux/files/usr/tmp/.wine-10678/server-fe54-11a074 : Permission denied"
+        val result = f.run(ScriptedStarter(healthyWine { listOf(denied) to 1 }))
+        assertFalse(result.ok)
+        assertTrue(result.message, "server folder" in result.message)
+        assertFalse(File(f.setDir, "windroid-proot-no-seccomp").exists())
+    }
+
+    @Test fun selfTestRetriesWithoutSeccompAndRemembersWhatWorked() = runTest {
+        val f = fixture()
+        val starter = ScriptedStarter { spec ->
+            if (spec.environment["PROOT_NO_SECCOMP"] == "1") healthyWine()(spec) else listOf("proot: ptrace: Operation not permitted") to 1
+        }
+        val result = f.run(starter)
+        assertTrue(result.message, result.ok)
+        assertTrue("without seccomp" in result.message)
+        assertTrue(File(f.setDir, "windroid-proot-no-seccomp").isFile)
+        assertEquals("1", HangoverRuntime(f.setDir).environment(f.workDir)["PROOT_NO_SECCOMP"])
     }
 }
