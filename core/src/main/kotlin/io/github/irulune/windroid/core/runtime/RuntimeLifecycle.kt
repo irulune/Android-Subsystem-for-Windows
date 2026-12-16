@@ -111,7 +111,7 @@ object WineEnvironmentBuilder {
     ): RuntimeLaunchSpec {
         val prefix = layout.prefixFor(profile.effectivePrefixId()).apply { mkdirs() }
         val env = buildBaseEnvironment(prefix, layout, profile.executable.info.arch, hardware, performance, ramThermometer)
-        if (hangover != null) applyHangover(env, hangover)
+        if (hangover != null) applyHangover(env, hangover, layout.tmpDir)
         env.putAll(profile.launch.environment)
 
         val cmd = buildList {
@@ -155,7 +155,7 @@ object WineEnvironmentBuilder {
     ): RuntimeLaunchSpec {
         val prefix = layout.prefixFor(profile.effectivePrefixId()).apply { mkdirs() }
         val env = buildBaseEnvironment(prefix, layout, profile.executable.info.arch, hardware, performance, ramThermometer)
-        if (hangover != null) applyHangover(env, hangover)
+        if (hangover != null) applyHangover(env, hangover, layout.tmpDir)
         env.putAll(profile.launch.environment)
 
         val isMsi = installerFile.extension.equals("msi", ignoreCase = true) ||
@@ -268,9 +268,9 @@ object WineEnvironmentBuilder {
         return env
     }
 
-    private fun applyHangover(env: MutableMap<String, String>, hangover: HangoverRuntime) {
+    private fun applyHangover(env: MutableMap<String, String>, hangover: HangoverRuntime, tmpDir: File) {
         env.keys.removeAll { it.startsWith("BOX64_") }
-        env.putAll(hangover.environment())
+        env.putAll(hangover.environment(tmpDir))
     }
 
     private fun appendTranslatorAndWine(
@@ -282,7 +282,7 @@ object WineEnvironmentBuilder {
     ) {
         if (hangover != null) {
             // Hangover is Wine for ARM64 with the x86 emulators built in, so nothing goes in front of it.
-            cmd.add(hangover.wineBin.absolutePath)
+            cmd.addAll(hangover.launcher(layout.tmpDir))
             return
         }
         val wineExec = when {
@@ -409,6 +409,17 @@ class ManagedWindowsRuntime(
             )
         }
 
+        layout.activeHangover()?.let { active ->
+            if (!active.canMapPaths) {
+                return LaunchResult.Failed(
+                    WinDroidError.RuntimeUnavailable(
+                        request.profile.name,
+                        "The installed runtime is out of date: it was set up before path mapping was added, so Wine cannot " +
+                            "create its server folder. Open Settings and run Automatic Setup again.",
+                    ),
+                )
+            }
+        }
         val missingRequired = findMissingComponents(request.profile)
         if (missingRequired.isNotEmpty()) {
             val detail = "Missing or non-executable runtime components: " +

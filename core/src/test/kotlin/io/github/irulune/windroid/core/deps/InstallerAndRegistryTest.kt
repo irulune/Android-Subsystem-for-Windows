@@ -60,6 +60,7 @@ object TestRuntime {
         )
         out["mesa"] = TestDeb.deb(listOf(bin("lib/libGL.so.1")))
         out["vulkan-loader-android"] = TestDeb.deb(listOf(TestDeb.symlink(P + "lib/libvulkan.so", "/system/lib64/libvulkan.so")))
+        out["proot"] = TestDeb.deb(listOf(bin("bin/proot"), bin("libexec/proot/loader")))
         return out
     }
 
@@ -71,7 +72,7 @@ object TestRuntime {
             PlanItem(id, title, ItemState.WILL_INSTALL, "1.0", 1000L, "MIT", TrustLevel.SIGNED_REPOSITORY, "Termux", null)
         return SetupPlan(
             packages, null,
-            listOf(item("WINE", "Wine (Hangover)"), item("BOX64", "Box64 (wowbox64)"), item("GRAPHICS_DRIVER", "Mesa")),
+            listOf(item("WINE", "Wine (Hangover)"), item("PROOT", "Path mapping (proot)"), item("BOX64", "Box64 (wowbox64)"), item("GRAPHICS_DRIVER", "Mesa")),
             emptyList(), emptyList(), packages.sumOf { it.sizeBytes }, 6000L,
         )
     }
@@ -114,7 +115,7 @@ class InstallerAndRegistryTest {
         assertTrue(File(dir, SetInstaller.MANIFEST).isFile)
         assertFalse(File(root, "staging/set-a").exists())
         assertEquals("1.0", set.version("WINE"))
-        assertEquals(6, set.packages.size)
+        assertEquals(7, set.packages.size)
         assertEquals("HANGOVER", set.flavor)
     }
 

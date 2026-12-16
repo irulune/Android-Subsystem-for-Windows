@@ -122,7 +122,8 @@ class SetupResilienceTest {
         assertEquals(plan.packages, pending!!.plan.packages)
         assertEquals(1, pending.attempts)
         val set = second.manager.resumePending()
-        assertEquals(setOf("mesa_1.0_aarch64.deb", "vulkan-loader-android_1.0_aarch64.deb"), second.debRequests().toSet())
+        val afterTheKill = plan.packages.dropWhile { it.name != "mesa" }.map { "${it.name}_${it.version}_aarch64.deb" }.toSet()
+        assertEquals(afterTheKill, second.debRequests().toSet())
         assertEquals(set.id, second.registry.activeSetId())
         assertNull(second.manager.pending())
     }

@@ -81,6 +81,23 @@
       ]
     },
     {
+      "id": "PROOT",
+      "title": "Path mapping (proot)",
+      "description": "Lets Termux-built programs find the folders they expect. Without it Wine cannot create its server folder.",
+      "license": "GPL-2.0+",
+      "status": "AVAILABLE",
+      "essential": true,
+      "source": "termux-main",
+      "packages": [
+        "proot"
+      ],
+      "versionFrom": "proot",
+      "requiredFiles": [
+        "bin/proot",
+        "libexec/proot/loader"
+      ]
+    },
+    {
       "id": "BOX64",
       "title": "Box64 (wowbox64)",
       "description": "Runs 32-bit x86 programs inside Wine.",
