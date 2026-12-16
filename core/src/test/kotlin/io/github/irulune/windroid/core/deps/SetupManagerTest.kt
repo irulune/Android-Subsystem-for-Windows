@@ -50,7 +50,7 @@ class TestRepo(
 
     init {
         publish(pgp, "termux-x11", "x11", listOf("hangover-wine", "hangover-libarm64ecfex", "hangover-libwow64fex", "hangover-wowbox64", "xkeyboard-config"), tamperPackageList)
-        publish(pgp, "termux-main", "stable", listOf("mesa", "vulkan-loader-android"), tamperPackageList)
+        publish(pgp, "termux-main", "stable", listOf("mesa", "vulkan-loader-android", "proot"), tamperPackageList)
         if (apk != null) {
             resources[GITHUB_URL] = (
                 """{"assets":[{"name":"termux-x11-default-release.apk","browser_download_url":"$APK_URL","size":${apk.size},"digest":"sha256:${Hashing.sha256(apk)}"}]}"""

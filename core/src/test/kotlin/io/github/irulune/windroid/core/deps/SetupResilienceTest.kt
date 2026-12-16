@@ -178,6 +178,19 @@ class SetupResilienceTest {
         assertTrue(File(root, "downloads").listFiles().orEmpty().isEmpty())
     }
 
+    @Test fun sameWineWithDifferentComponentsIsOfferedAsAnUpdate() = runTest {
+        val first = rig(TestRepo(pgp))
+        first.manager.install(first.manager.prepare(resilienceDevice), activate)
+        assertEquals(UpdateStatus.UpToDate, first.manager.updateStatus(first.manager.prepare(resilienceDevice)))
+
+        val rebuilt = TestRuntime.debs().toMutableMap().apply {
+            put("mesa", TestDeb.deb(listOf(TestDeb.file(TestDeb.P + "lib/libGL.so.1", "rebuilt"))))
+        }
+        val second = rig(TestRepo(pgp, debs = rebuilt + ("xkeyboard-config" to TestRepo.xkb())))
+        val plan = second.manager.prepare(resilienceDevice, refresh = true)
+        assertEquals(UpdateStatus.Changed("11.16"), second.manager.updateStatus(plan))
+    }
+
     private fun installerFixture(): Triple<SetInstaller, Map<String, File>, io.github.irulune.windroid.core.deps.resolve.SetupPlan> {
         val debs = TestRuntime.debs()
         val files = TestRuntime.write(tmp.newFolder(), debs)

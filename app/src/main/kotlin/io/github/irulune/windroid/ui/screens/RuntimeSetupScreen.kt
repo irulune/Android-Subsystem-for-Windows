@@ -40,6 +40,7 @@ import io.github.irulune.windroid.core.deps.resolve.SetupPlan
 import io.github.irulune.windroid.core.deps.resolve.toDeviceFacts
 import io.github.irulune.windroid.setup.AutomaticSetupController
 import io.github.irulune.windroid.setup.installApk
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -237,14 +238,28 @@ private fun WorkingView(state: SetupState.Working, controller: AutomaticSetupCon
 @Composable
 private fun PlanView(plan: SetupPlan, controller: AutomaticSetupController) {
     var includeApk by remember(plan) { mutableStateOf(false) }
-    var activateAfter by remember(plan) { mutableStateOf(controller.registry.activeSetId() == null) }
+    val activeOutOfDate = remember(plan) {
+        controller.registry.activeSetId()?.let { !File(controller.registry.setDir(it), "bin/proot").isFile } == true
+    }
+    var activateAfter by remember(plan) { mutableStateOf(controller.registry.activeSetId() == null || activeOutOfDate) }
     when (val update = controller.updateStatus(plan)) {
         is UpdateStatus.Newer -> Text(
             "A newer Wine (${update.version}) is available. Your current runtime stays untouched unless you choose to switch.",
             style = MaterialTheme.typography.bodySmall,
         )
+        is UpdateStatus.Changed -> Text(
+            "An updated build of Wine ${update.version} is available. It differs from yours in its components, so it is installed beside it.",
+            style = MaterialTheme.typography.bodySmall,
+        )
         UpdateStatus.UpToDate -> Text("You already have the newest compatible Wine.", style = MaterialTheme.typography.bodySmall)
         UpdateStatus.NoRuntime -> Unit
+    }
+    if (activeOutOfDate) {
+        Text(
+            "The runtime you have installed is out of date: Wine in it cannot create its server folder. This update fixes that.",
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.SemiBold,
+        )
     }
     plan.listsCheckedAtMillis?.let { checked ->
         val hours = ((System.currentTimeMillis() - checked) / 3_600_000L).coerceAtLeast(0L)
@@ -326,11 +341,18 @@ private fun InstalledVersionsCard(container: WinDroidContainer, onShowMessage: (
                 HorizontalDivider()
                 val active = set.id == activeId
                 val label = set.version("WINE") ?: set.id
+                val outOfDate = !File(registry.setDir(set.id), "bin/proot").isFile
                 Text("Wine $label${if (active) "  (in use)" else ""}", fontWeight = FontWeight.SemiBold)
                 val health = if (set.status == SetStatus.INSTALLED) "passed its checks" else "failed: ${set.statusNote ?: "unknown reason"}"
                 Text("${formatSize(set.installedBytes)}  |  $health", style = MaterialTheme.typography.bodySmall)
+                if (outOfDate) {
+                    Text(
+                        "Out of date: Wine in this version cannot create its server folder. Run Automatic Setup to get an updated one, then remove this one.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (!active && set.status == SetStatus.INSTALLED) {
+                    if (!active && set.status == SetStatus.INSTALLED && !outOfDate) {
                         Button(onClick = {
                             try {
                                 registry.activate(set.id)

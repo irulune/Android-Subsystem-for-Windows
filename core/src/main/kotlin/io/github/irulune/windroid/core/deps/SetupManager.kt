@@ -98,6 +98,9 @@ sealed interface UpdateStatus {
     data object UpToDate : UpdateStatus
 
     data class Newer(val version: String) : UpdateStatus
+
+    /** The same Wine version, built from different packages (for example a component that was added). */
+    data class Changed(val version: String) : UpdateStatus
 }
 
 /**
@@ -172,7 +175,12 @@ class SetupManager(
         val installed = active.version("WINE")?.let { DebianVersion.parseOrNull(it) } ?: return UpdateStatus.NoRuntime
         val offered = plan.items.firstOrNull { it.componentId == "WINE" }?.version ?: return UpdateStatus.UpToDate
         val newer = DebianVersion.parseOrNull(offered)
-        return if (newer != null && newer > installed) UpdateStatus.Newer(offered) else UpdateStatus.UpToDate
+        return when {
+            newer != null && newer > installed -> UpdateStatus.Newer(offered)
+            active.id == setIdFor(plan) -> UpdateStatus.UpToDate
+            newer != null && newer.compareTo(installed) == 0 -> UpdateStatus.Changed(offered)
+            else -> UpdateStatus.UpToDate
+        }
     }
 
     suspend fun install(plan: SetupPlan, options: InstallOptions): InstalledSet = guarded {

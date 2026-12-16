@@ -4,7 +4,7 @@ Automatic Setup finds, downloads, verifies, installs, tests and (with your conse
 runtime, so nobody has to hunt for Wine, Box64, graphics and display files. **Manual Setup is unchanged and stays
 available.** Both use the same registry, and switching between them deletes nothing.
 
-> **Status:** implemented and unit-tested in CI. **Not yet run on a physical device.** The display server cannot be
+> **Status:** implemented and unit-tested in CI, and tried once on a phone (see [Limitations](#limitations)). The display server cannot be
 > started from WinDroid yet, so programs that need a window are not usable. See [Limitations](#limitations).
 
 Where each component comes from, and the alternatives that were rejected, is in
@@ -15,6 +15,7 @@ Where each component comes from, and the alternatives that were rejected, is in
 | Component | Source | Notes |
 | --- | --- | --- |
 | Wine (Hangover) | Termux `x11` repository | ARM64 Wine with FEX built in for 64-bit x86 programs |
+| Path mapping (`proot`) | Termux `main` repository | Makes Termux's hard-coded folders work inside an app. Wine cannot run without it |
 | Box64 (`wowbox64`) | Termux `x11` repository | Box64 as a Wine DLL, for 32-bit x86 programs |
 | Mesa (software OpenGL) | Termux `main` repository | Drawn by the CPU. The only graphics path offered |
 | Supporting libraries | Termux repositories | The dependency closure: 120 packages today, about 350 MB to download and 2.7 GB installed |
@@ -156,14 +157,25 @@ fake signed repository: signature checks (real index, tampering, wrong key, weak
 archives, catalog validation, resolver rules against the real 120-package closure, downloader drops/resume/retry/
 cancel/limits, atomic install and rollback, registry switching, the whole pipeline, and the Hangover launch path.
 
+## What the first phone run showed
+
+The first run on a real phone (MediaTek, 2026-12-15) installed and activated the runtime, and Hangover's `wine` started
+from app storage, so the loader, the libraries and the library path work. It then stopped with
+`wine: chdir to /data/data/com.termux/files/usr/tmp/.wine-<uid>/server-...: Permission denied`.
+
+Termux patches Wine so that its server directory is `@TERMUX_PREFIX@/tmp/.wine-<uid>` (the same string is in `wineserver`),
+which the Termux build fills in as a path inside Termux's private folder. `TMPDIR` is ignored. An app can neither create nor
+enter that folder, and every Termux-built program has paths like this compiled in, so the fix is path mapping rather than a
+Wine setting. Automatic Setup now also installs Termux's `proot` (about 160 KB with its two small libraries) and every Wine
+program runs as `proot -b <set>:/data/data/com.termux/files/usr -b <our tmp>:/data/data/com.termux/files/usr/tmp wine ...`.
+The start-up check now also starts and stops a Wine server, which is exactly the step that failed, and retries without
+proot's seccomp acceleration on phones that need that. Sets installed before this change have no proot: they are shown as
+out of date and a launch is refused with a message to run Automatic Setup again. **This fix has not been confirmed on a phone yet.**
+
 ## Limitations
 
-- **Nothing has run on a device.** Unverified: Termux binaries starting from app storage using only environment
-  variables, the live repositories, the GitHub lookup, the foreground service and the APK hand-off. Paths compiled
-  into Termux binaries (certificate store, fonts) may not resolve; HTTPS inside Windows programs may fail.
-- **No display yet.** Starting Termux:X11's server from WinDroid and pointing Wine at it is not implemented. The X
-  server is built with TCP support, but Termux's X libraries look for a socket in Termux's own folder, and the route
-  is unconfirmed. The status shows Termux:X11 as present but not usable.
+- **Only one phone, one run.** Unverified: proot on a device, the live repositories, the GitHub lookup, the foreground service and the APK hand-off. Paths compiled into Termux binaries other than the ones proot maps (certificate store, fonts) may still not resolve; HTTPS inside Windows programs may fail.
+- **No display yet.** Starting Termux:X11's server from WinDroid and pointing Wine at it is not implemented. With proot, Termux's X libraries should find their socket in the mapped temp folder (`<runtime>/tmp/.X11-unix/X0`), but that is untested. The status shows Termux:X11 as present but not usable.
 - **Graphics are software only.** No Mali or MediaTek acceleration, no DXVK.
 - Android 12 and later may kill apps with many child processes.
 - The foreground service, wake lock and automatic restart have not been exercised on a device, and some phone makers close apps despite them. Setting WinDroid's battery usage to Unrestricted helps; resuming still works afterwards.

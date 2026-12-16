@@ -48,10 +48,10 @@
 ### 2.5 Automatic Runtime Setup (PR #4, branch `feat/auto-setup`)
 - **What exists**: see [docs/DEPENDENCY_MANAGER.md](docs/DEPENDENCY_MANAGER.md). `core/.../deps/` (verification, resolver, downloader, installer, registry, `SetupManager`), the Hangover integration in `core/.../runtime/`, and `RuntimeSetupScreen` plus `setup/` in the app.
 - **Verified in CI** (run `48982534477`): `:core:test`, `:app:lintDebug`, `:app:assembleDebug`.
-- **Unverified (needs a device)**: Termux-built binaries starting from app storage with only environment variables, `wine --version`, the live Termux repositories and GitHub lookup, the foreground service, the APK hand-off.
+- **Tried on one phone (2026-12-15)**: the runtime installed, activated and Wine started from app storage; Wine then failed on its Termux-hard-coded server directory. Fixed by running Wine under `proot` (see docs/DEPENDENCY_MANAGER.md, "What the first phone run showed"), **not yet re-tested**. Still unverified: proot itself on a device, the foreground service, the APK hand-off.
 - **Interruptions**: package lists are saved for 7 days (`PackageListCache`, re-verified on use); set ids are derived from the plan; `SetInstaller` keeps per-package progress in `staging/<id>/.windroid-progress`; `SetupManager` keeps `setup-pending.json` until an install finishes, fails or is cancelled. A killed process leaves it behind, and `SetupService` (sticky) resumes it up to three times. Still untested on a device.
 - **Not implemented**: starting Termux:X11's server from WinDroid and pointing Wine at it; DXVK; Turnip and hardware graphics; relocating Termux paths inside text files.
-- **Next steps**: (1) run Automatic Setup on the MediaTek phone and read the start-up check message; if `wine --version` fails the message names the problem, fix `HangoverRuntime.environment()`; (2) design the display path (the server is built with TCP support, but Termux's X libraries look in Termux's own socket folder); (3) only then widen the catalog.
+- **Next steps**: (1) re-run Automatic Setup on the phone (the old set has no proot) and read the start-up check message; (2) design the display path (the server is built with TCP support, but Termux's X libraries look in Termux's own socket folder); (3) only then widen the catalog.
 
 ## 3. What Remains Missing or Unverified
 

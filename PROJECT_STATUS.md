@@ -38,7 +38,7 @@
 ## CI Breakdown (`./gradlew :core:test :app:lintDebug :app:assembleDebug`)
 
 - **`:core:test`**: **43 unit tests** passing on JVM in CI (`0` failures, `0` skipped).
-- **Automatic runtime setup (PR #4)**: 87 additional `:core:test` cases; CI run `48982534477` passed `:core:test`, `:app:lintDebug` and `:app:assembleDebug` on `dc6494c`. Still **not run on a physical device**.
+- **Automatic runtime setup (PR #4)**: 87 additional `:core:test` cases; CI run `48982534477` passed `:core:test`, `:app:lintDebug` and `:app:assembleDebug` on `dc6494c`. First phone run (2026-12-15): installed, activated, Wine started, then failed on its server directory; the proot fix is pushed and **not yet re-tested**.
 - **`:app:lintDebug`**: Passing with `abortOnError = true` (`0` issues, including NDK/CMake native build for `vulkan_probe`).
 - **`:app:assembleDebug`**: Passing in CI; APK artifact builds cleanly (~14.97 MB).
 - **`:app` unit / instrumented tests**: **0** tests currently in `app/src/test` or `app/src/androidTest`.
