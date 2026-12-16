@@ -2,6 +2,17 @@
 
 All notable repository changes are documented below. Commit hashes refer to `https://github.com/irulune/WinDroid` (`main`).
 
+## Unreleased (PR #4) — Automatic runtime setup
+
+- Added **Automatic Setup** beside the existing **Manual Setup** in Settings. It scans the device, checks Termux's signed package lists, shows what it will download (versions, sizes, trust level) and, after confirmation, downloads, verifies, installs, tests and (with consent) activates a Hangover runtime. Manual import is unchanged; both share one registry.
+- New `core/.../deps/` package: `DebianVersion`, an OpenPGP clear-sign verifier with a pinned Termux key, `Release`/`Packages`/`Depends` parsers, a JSON source catalog, a device-aware resolver (no Turnip on Mali; ARM64, API 29+ and storage blockers), a resumable `Downloader` (HTTPS only, Range resume, backoff, size and storage limits, mandatory SHA-256), a hardened `.deb` extractor, an atomic `SetInstaller` with rollback, `DependencyRegistry` and `SetupManager`.
+- Runtime: `RuntimeDirectoryLayout.activeHangover()`, a Hangover-aware `WineEnvironmentBuilder` (default parameter, so manual layouts behave as before), `HangoverSelfTest` (`wine --version`), status and required components follow the active set.
+- App: `RuntimeSetupScreen`, `AutomaticSetupController`, `SetupService` (foreground notification), APK hand-off through `FileProvider`, `INTERNET` / `FOREGROUND_SERVICE` / `REQUEST_INSTALL_PACKAGES`; Auto Backup excludes `runtime/sets`, `downloads` and `staging`.
+- Setup survives interruptions: verified package lists are saved for a week (and verified again on every use, with a Refresh option); the set id is derived from the plan so an install killed in the background resumes from its downloaded files and unpacked packages; a complete set already on disk is adopted instead of installed again; the foreground service is sticky, holds a wake lock and resumes automatically (three attempts); cancel keeps progress; stale staging and download files are cleaned up.
+- **First phone run, and the fix**: the runtime installed and Hangover Wine started from app storage, then failed on its Termux-hard-coded server directory. Automatic Setup now installs `proot` and runs Wine through it (Termux's prefix bound to the installed set, Termux's temp folder bound to ours). The start-up check starts and stops a Wine server and retries without seccomp acceleration if needed. Sets installed earlier are marked out of date and refused with a clear message, and "same Wine, different components" is offered as an update. Not yet re-tested on a phone.
+- Docs: `docs/DEPENDENCY_SOURCES.md` (research) and `docs/DEPENDENCY_MANAGER.md`.
+- Verification: CI run `48982534477` (`:core:test`, `:app:lintDebug`, `:app:assembleDebug`) passed on `dc6494c`. **Tried once on a phone (see above); the display server cannot be started from WinDroid yet.**
+
 ## Unreleased — Launch the ASW website on GitHub Pages
 
 - Added `.github/workflows/pages.yml`: stages `docs/index.html`, `docs/styles.css`, `docs/app.js`, and `docs/assets/` into `_site/`, checks that every local `src`/`href` in `index.html` resolves, uploads the Pages artifact (`actions/upload-pages-artifact@v5`), and, on `main` and manual runs only, deploys it with `actions/deploy-pages@v5` (least-privilege permissions, serialized deployments).

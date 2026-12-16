@@ -3,6 +3,11 @@ package io.github.irulune.windroid
 import android.app.Application
 import android.content.ComponentCallbacks2
 import android.content.res.Configuration
+import io.github.irulune.windroid.core.deps.SetupManager
+import io.github.irulune.windroid.core.deps.catalog.DependencyCatalog
+import io.github.irulune.windroid.core.deps.net.JdkHttpClient
+import io.github.irulune.windroid.core.deps.registry.DependencyRegistry
+import io.github.irulune.windroid.core.deps.resolve.toDeviceFacts
 import io.github.irulune.windroid.core.error.ErrorLog
 import io.github.irulune.windroid.core.error.WinDroidError
 import io.github.irulune.windroid.core.importing.ExecutableImporter
@@ -15,13 +20,17 @@ import io.github.irulune.windroid.core.memory.AdaptiveRamManager
 import io.github.irulune.windroid.core.performance.FpsTracker
 import io.github.irulune.windroid.core.performance.PerformanceAdvisor
 import io.github.irulune.windroid.core.performance.PerformanceConfig
+import io.github.irulune.windroid.core.runtime.HangoverSelfTest
 import io.github.irulune.windroid.core.runtime.ManagedWindowsRuntime
 import io.github.irulune.windroid.core.runtime.RuntimeDirectoryLayout
 import io.github.irulune.windroid.core.runtime.RuntimeProvisioner
+import io.github.irulune.windroid.core.runtime.SystemRuntimeProcessStarter
 import io.github.irulune.windroid.core.window.DesktopWindowManager
 import io.github.irulune.windroid.data.AppPreferencesRepository
 import io.github.irulune.windroid.hardware.AndroidHardwareMonitor
 import io.github.irulune.windroid.input.AndroidInputBridge
+import io.github.irulune.windroid.setup.AutomaticSetupController
+import io.github.irulune.windroid.setup.termuxX11State
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -58,6 +67,7 @@ class WinDroidContainer(application: Application) {
     val runtimeLayout = RuntimeDirectoryLayout(File(application.filesDir, "runtime"))
     val prefixManager = WinePrefixManager(runtimeLayout)
     val runtimeProvisioner = RuntimeProvisioner(runtimeLayout)
+    val dependencyRegistry = DependencyRegistry(runtimeLayout.rootDir)
     val fpsTracker = FpsTracker()
 
     private val mutablePerformanceConfig = MutableStateFlow(PerformanceConfig())
@@ -74,6 +84,7 @@ class WinDroidContainer(application: Application) {
 
     val runtime: ManagedWindowsRuntime = ManagedWindowsRuntime(
         layout = runtimeLayout,
+        displayServerProbe = { termuxX11State(application) },
         hardwareProvider = { hardwareMonitor.snapshot.value.profile },
         performanceProvider = { profile ->
             PerformanceAdvisor.buildPlan(
@@ -86,6 +97,20 @@ class WinDroidContainer(application: Application) {
             )
         },
         thermometerProvider = { ramManager.state.value.thermometer },
+    )
+
+    val setupController = AutomaticSetupController(
+        application = application,
+        manager = SetupManager(
+            catalog = DependencyCatalog.bundled(),
+            http = JdkHttpClient(),
+            root = runtimeLayout.rootDir,
+            registry = dependencyRegistry,
+            selfTest = HangoverSelfTest(SystemRuntimeProcessStarter(), runtimeLayout.tmpDir),
+        ),
+        registry = dependencyRegistry,
+        facts = { hardwareMonitor.snapshot.value.profile?.toDeviceFacts(application.applicationInfo.targetSdkVersion) },
+        scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
     )
 
     val installerCoordinator: InstallerCoordinator = InstallerCoordinator(

@@ -2,4 +2,7 @@
 <full-backup-content>
     <!-- Imported Windows binaries can be very large and are re-importable. -->
     <exclude domain="file" path="library/" />
+    <exclude domain="file" path="runtime/sets/" />
+    <exclude domain="file" path="runtime/downloads/" />
+    <exclude domain="file" path="runtime/staging/" />
 </full-backup-content>

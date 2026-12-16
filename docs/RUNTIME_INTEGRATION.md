@@ -32,3 +32,9 @@ WinDroid studies Winlator's separation of concerns without rebranding or bundlin
 
 - Do not commit large prebuilt ELF binary tarballs or copyrighted Windows DLLs directly into Git.
 - Provide reproducible build/packaging scripts or user-importable runtime component archives (`.tar.xz` / `.wcp` / versioned `VERSION` marker under `filesDir/runtime/<component>/`) with full `LICENSE` / source-offer compliance for LGPL-2.1+ Wine artifacts.
+
+## Automatic sets
+
+Automatic Setup installs a Hangover runtime into `runtime/sets/<id>/` and records which one is active in
+`runtime/active-set`. When one is active, `WineEnvironmentBuilder` runs `opt/hangover-wine/bin/wine` directly instead of
+`box64 wine64`. The manual directories above are untouched. See [DEPENDENCY_MANAGER.md](DEPENDENCY_MANAGER.md).

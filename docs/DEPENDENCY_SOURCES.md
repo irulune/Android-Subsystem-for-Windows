@@ -101,7 +101,30 @@ Android asks before installing.
 - Termux packages are built for Termux's install path. WinDroid relocates them with
   environment variables; certificate stores compiled to that path may not be found, so HTTPS
   inside Windows programs may fail.
-- Termux's X libraries look for a socket in Termux's own folder, so the display uses TCP
-  with a random access cookie. The X server listens on port 6000; connections without the
-  cookie are refused.
+- Termux's X libraries look for a socket in Termux's own folder, which an app cannot reach.
+  The X server is built with TCP support (`TCPCONN`), so a TCP connection is the likely route,
+  but that is unconfirmed, and starting the server from WinDroid is not implemented.
 - Android 12 and later may kill apps with many child processes.
+
+## Path mapping (proot)
+
+| | |
+| --- | --- |
+| Package | `proot` 5.1.107.105 from `termux-main`, with `libtalloc` and `libandroid-shmem` |
+| Size | about 116 KB, 34 KB and 7 KB to download |
+| License | GPL-2.0-or-later (PRoot); see each package's `copyright` file |
+| Trust | The same signed repository and pinned key as the other Termux packages |
+
+Why it is needed: Termux builds Wine with Termux's folder names compiled in (the Wine server directory is
+`/data/data/com.termux/files/usr/tmp/.wine-<uid>`) and `TMPDIR` is ignored, so an app cannot create it.
+
+Alternatives considered:
+
+- Rewriting the strings inside the verified binaries: rejected. It modifies files that were just verified, depends on the
+  length of the app's package name, and is fragile.
+- A custom `LD_PRELOAD` path-rewriting library: rejected for now. It would re-implement what proot does and misses direct
+  system calls.
+- A Wine build made for a Linux root file system: rejected. It is a different and much larger runtime.
+
+Cost of proot: it intercepts system calls with `ptrace`, which slows Wine somewhat, and some phones need its seccomp
+acceleration switched off (the start-up check detects and remembers that).
